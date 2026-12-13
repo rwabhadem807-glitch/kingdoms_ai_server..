@@ -7,13 +7,14 @@ const path = require("path");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.AI_API_KEY;
-const AI_MODEL = process.env.AI_MODEL || "gemini-2.5-flash";
+
+// تثبيت النموذج الجديد مباشرة
+const AI_MODEL = "gemini-3.5-flash-lite";
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/" +
-  AI_MODEL + ":generateContent";
+  `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`;
 
 // ==========================================
 // KINGDOMS AI ALL - INTELLIGENCE SYSTEM
@@ -44,7 +45,7 @@ const SYSTEM_INSTRUCTION = `
 9. لا تغير الواجهة دون طلب المستخدم.
 10. اشرح الأخطاء والحلول بوضوح.
 11. عند التخطيط لمشروع، قسمه إلى مراحل.
-12. لا تدع أنك نفذت شيئاً لم تنفذه.
+12. لا تدّع أنك نفذت شيئاً لم تنفذه.
 
 مشروع ممالك الأساطير:
 - لعبة عالم مفتوح ثلاثية الأبعاد.
@@ -183,7 +184,7 @@ async function callGemini(history) {
 
   if (!response.ok) {
     throw new Error(
-      data.error?.message || "Gemini API request failed"
+      data.error?.message || `Gemini API Error: ${response.status}`
     );
   }
 
@@ -271,7 +272,6 @@ async function handleChat(req, res) {
   } catch (error) {
     console.error("KINGDOMS AI ERROR:", error.message);
 
-    // إزالة الرسالة التي لم تنجح حتى لا تتلف السجل
     session.history.pop();
 
     return sendJSON(res, 500, {
@@ -359,7 +359,7 @@ const server = http.createServer(async (req, res) => {
     return sendJSON(res, 200, {
       status: "online",
       name: "Kingdoms AI ALL",
-      version: "6.0",
+      version: "6.1",
       model: AI_MODEL,
       memory: "enabled"
     });

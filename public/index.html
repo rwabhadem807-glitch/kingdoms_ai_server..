@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090e1b">
-<title>Kingdoms AI 5.0</title>
+<title>Kingdoms AI 6.0</title>
 <style>
 :root{
 --bg:#090e1b;--side:#101a2d;--panel:#151f35;
@@ -47,10 +47,7 @@ border-radius:12px;padding:13px;font-weight:bold
 border:1px solid transparent;color:var(--text);
 border-radius:12px;background:transparent
 }
-.nav{
-padding:12px;text-align:right;color:var(--muted);
-font-size:14px
-}
+.nav{padding:12px;text-align:right;color:var(--muted);font-size:14px}
 .nav:hover,.nav.active,.history-item:hover{
 background:var(--panel);color:var(--text)
 }
@@ -178,8 +175,7 @@ header{padding:10px 12px}
 .welcome{margin-top:30px}
 }
 @media(max-width:390px){
-.cards{grid-template-columns:1fr}
-.tool-grid{grid-template-columns:1fr}
+.cards,.tool-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -188,11 +184,10 @@ header{padding:10px 12px}
 <aside class="sidebar">
 <div class="brand">
 <div class="logo">🏰</div>
-<div><h2>Kingdoms AI</h2><small>Core 5.0</small></div>
+<div><h2>Kingdoms AI</h2><small>ALL 6.0</small></div>
 </div>
 
 <button class="primary" id="newChat">＋ محادثة جديدة</button>
-
 <button class="nav active" data-page="chat">💬 المحادثة</button>
 <button class="nav" data-page="godot">🎮 مساعد Godot</button>
 <button class="nav" data-page="tasks">🤖 المهام الذكية</button>
@@ -205,7 +200,7 @@ header{padding:10px 12px}
 
 <div class="sidebar-bottom">
 ● Kingdoms AI Cloud<br>
-Version 5.0
+Version 6.0
 </div>
 </aside>
 
@@ -229,7 +224,7 @@ Version 5.0
 <div class="welcome" id="welcome">
 <div class="big">🧠</div>
 <h2>مرحباً بك في Kingdoms AI</h2>
-<p>مساعدك الذكي لتطوير الأفكار والألعاب والبرمجة.<br>كيف يمكنني مساعدتك اليوم؟</p>
+<p>مساعدك الذكي المتقدم لتطوير الأفكار والألعاب والبرمجة.<br>كيف يمكنني مساعدتك اليوم؟</p>
 </div>
 
 <div class="cards" id="quickCards">
@@ -262,7 +257,7 @@ Version 5.0
 <textarea id="message" rows="1" placeholder="اكتب رسالتك إلى Kingdoms AI..." autocomplete="off"></textarea>
 <button class="send-btn" id="send">إرسال ↑</button>
 </form>
-<div class="footer-note">Kingdoms AI 5.0 • Cloud Edition</div>
+<div class="footer-note">Kingdoms AI ALL 6.0 • Cloud Edition</div>
 </footer>
 </section>
 
@@ -340,18 +335,12 @@ showPage("chat");
 host.appendChild(b);
 });
 
-if(!chats.length){
-host.textContent="لا توجد محادثات";
-}
+if(!chats.length)host.textContent="لا توجد محادثات";
 }
 
 function escapeHTML(s){
 return String(s).replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 }
 
@@ -445,7 +434,7 @@ drawMessage({role:"user",text:prompt});
 
 const loading=drawMessage({
 role:"assistant",
-text:"جاري التفكير..."
+text:"Kingdoms AI يفكر..."
 });
 
 setStatus("جارٍ التواصل مع Gemini");
@@ -454,21 +443,21 @@ try{
 const response=await fetch(API_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:prompt})
+body:JSON.stringify({
+message:prompt,
+conversationId:currentId
+})
 });
 
 let data={};
-try{
-data=await response.json();
-}catch{}
+try{data=await response.json();}catch{}
 
 if(!response.ok){
 throw new Error(data.details||data.error||"HTTP "+response.status);
 }
 
 const reply=typeof data.reply==="string"
-?data.reply
-:"لم تصل إجابة من الخادم.";
+?data.reply:"لم تصل إجابة من الخادم.";
 
 loading.remove();
 const saved=addItem("assistant",reply);
@@ -498,11 +487,7 @@ const c=activeChat();
 if(!c||isBusy)return;
 
 let userIndex=index-1;
-
-while(userIndex>=0&&c.items[userIndex].role!=="user"){
-userIndex--;
-}
-
+while(userIndex>=0&&c.items[userIndex].role!=="user")userIndex--;
 if(userIndex<0)return;
 
 const prompt=c.items[userIndex].text;
@@ -515,14 +500,12 @@ await askAI(prompt);
 form.addEventListener("submit",e=>{
 e.preventDefault();
 const value=input.value.trim();
-
 if(!value||isBusy)return;
 
 input.value="";
 input.style.height="auto";
 
 if(!currentId)newChat();
-
 askAI(value);
 });
 
@@ -554,7 +537,7 @@ document.body.classList.toggle("menu-open");
 const pages={
 chat:["المساعد الذكي",""],
 godot:["مساعد Godot",`
-<p>مساعد متخصص لتطوير الألعاب باستخدام Godot.</p>
+<p>مساعد متخصص لتطوير الألعاب باستخدام Godot 4.</p>
 <div class="tool-grid">
 <button class="quick-card" data-tool="ساعدني في إنشاء مشهد ثلاثي الأبعاد في Godot">
 <b>🎮 إنشاء مشهد</b><span>إعداد المشاهد والعناصر.</span>
@@ -579,8 +562,9 @@ tasks:["المهام الذكية",`
 <button class="primary" id="taskStart">إنشاء خطة مهمة</button>`],
 
 memory:["الذاكرة المحلية",`
-<p>تُحفظ المحادثات على جهازك باستخدام التخزين المحلي للمتصفح.</p>
-<p>هذه ليست ذاكرة سحابية يقرأها Gemini تلقائياً.</p>
+<p>تُحفظ المحادثات على جهازك باستخدام التخزين المحلي.</p>
+<p>يرسل النظام معرّف كل محادثة إلى الخادم لفصل سياقها.</p>
+<p>الذاكرة السياقية على الخادم مؤقتة حالياً.</p>
 <button class="primary" id="memoryExport">تصدير نسخة احتياطية</button>`],
 
 files:["الملفات",`
@@ -628,7 +612,6 @@ bindPanel(name);
 }
 
 function bindPanel(name){
-
 if(name==="godot"){
 document.querySelectorAll("[data-tool]").forEach(b=>{
 b.onclick=()=>{
@@ -695,7 +678,7 @@ const a=document.createElement("a");
 a.href=url;
 a.download=name;
 a.click();
-URL.revokeObjectURL(url);
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function exportBackup(){
@@ -714,13 +697,13 @@ alert("لا توجد رسائل لتصديرها.");
 return;
 }
 
-const text=c.items.map(m=>
+const content=c.items.map(m=>
 (m.role==="user"?"أنت":"Kingdoms AI")+":\n"+m.text
 ).join("\n\n----------------\n\n");
 
 downloadFile(
 "kingdoms-chat.txt",
-text,
+content,
 "text/plain;charset=utf-8"
 );
 };
@@ -739,4 +722,5 @@ setTheme(localStorage.getItem("kingdoms_theme")||"dark");
 
 </script>
 </body>
-</html>
+  </html>
+  

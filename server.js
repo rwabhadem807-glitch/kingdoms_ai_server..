@@ -5,240 +5,184 @@ const path = require("path");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.AI_API_KEY;
-const MODEL = process.env.AI_MODEL || "gemini-2.5-flash";
+const AI_MODEL = "gemini-3.5-flash-lite";
 
-const HTML_FILE = path.join(__dirname, "public", "index.html");
-
-const rateLimits = new Map();
-const RATE_WINDOW = 60 * 1000;
-const MAX_REQUESTS = 12;
-
-function sendJSON(res, status, data) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8"
-  });
-  res.end(JSON.stringify(data));
-}
-
-function checkRateLimit(ip) {
-  const now = Date.now();
-  let entry = rateLimits.get(ip);
-
-  if (!entry || now - entry.start > RATE_WINDOW) {
-    entry = { start: now, count: 0 };
-  }
-
-  entry.count++;
-  rateLimits.set(ip, entry);
-
-  return entry.count <= MAX_REQUESTS;
-}
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let body = "";
-    let tooLarge = false;
-
-    req.on("data", chunk => {
-      if (tooLarge) return;
-
-      body += chunk.toString();
-
-      if (body.length > 100000) {
-        tooLarge = true;
-        reject(new Error("BODY_TOO_LARGE"));
-      }
-    });
-
-    req.on("end", () => {
-      if (!tooLarge) resolve(body);
-    });
-
-    req.on("error", reject);
-  });
-}
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     return res.end();
   }
 
-  const pathname = new URL(
-    req.url,
-    "http://localhost"
-  ).pathname;
+  const url = new URL(req.url, `http://${req.headers.host}`);
 
-  // Health check
-  if (req.method === "GET" && pathname === "/health") {
-    return sendJSON(res, 200, {
-      status: "online",
-      name: "Kingdoms AI Core",
-      version: "3.0.0"
-    });
+  if (url.pathname === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({
+      status: "ok",
+      service: "Kingdoms AI",
+      model: AI_MODEL
+    }));
   }
 
-  // Website interface
-  if (
-    req.method === "GET" &&
-    (pathname === "/" || pathname === "/index.html")
-  ) {
-    try {
-      const html = await fs.promises.readFile(
-        HTML_FILE,
-        "utf8"
-      );
-
-      res.writeHead(200, {
-        "Content-Type": "text/html; charset=utf-8"
-      });
-
-      return res.end(html);
-    } catch (error) {
-      return sendJSON(res, 404, {
-        error: "Website interface not found"
-      });
-    }
-  }
-
-  // AI chat
-  if (req.method === "POST" && pathname === "/api/chat") {
+  if (url.pathname === "/api/chat" && req.method === "POST") {
     if (!API_KEY) {
-      return sendJSON(res, 503, {
-        error: "AI_API_KEY is not configured"
-      });
-    }
-
-    const ip = (
-      req.headers["x-forwarded-for"] || "unknown"
-    ).split(",")[0].trim();
-
-    if (!checkRateLimit(ip)) {
-      return sendJSON(res, 429, {
-        error: "Too many requests. Please wait."
-      });
+      res.writeHead(500, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({
+        error: "AI_API_KEY is missing"
+      }));
     }
 
     try {
-      const rawBody = await readBody(req);
-      const data = JSON.parse(rawBody);
-      const message = data.message;
+      let body = "";
 
-      if (
-        typeof message !== "string" ||
-        !message.trim() ||
-        message.length > 10000
-      ) {
-        return sendJSON(res, 400, {
-          error: "Please send a valid message."
-        });
+      for await (const chunk of req) {
+        body += chunk;
+
+        if (body.length > 100000) {
+          res.writeHead(413);
+          return res.end(JSON.stringify({
+            error: "Message too large"
+          }));
+        }
       }
 
-      const endpoint =
-        "https://generativelanguage.googleapis.com/v1beta/models/" +
-        encodeURIComponent(MODEL) +
-        ":generateContent";
+      const data = JSON.parse(body);
+      const message = String(data.message || "").trim();
 
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": API_KEY
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text:
-                "You are Kingdoms AI Core, an assistant for " +
-                "the Kingdoms of Legends game project. " +
-                "Help with programming, Godot, game design, " +
-                "world building and general questions. " +
-                "Respond clearly and helpfully."
-            }]
+      if (!message) {
+        res.writeHead(400, {
+          "Content-Type": "application/json"
+        });
+
+        return res.end(JSON.stringify({
+          error: "Message is required"
+        }));
+      }
+
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/interactions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": API_KEY
           },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }],
-          generationConfig: {
-            maxOutputTokens: 1024
-          }
-        }),
-        signal: AbortSignal.timeout(30000)
-      });
+          body: JSON.stringify({
+            model: AI_MODEL,
+            input: message,
+            store: false
+          })
+        }
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        console.error(
-          "Gemini error:",
-          response.status,
-          result.error?.message || "Unknown error"
-        );
+        console.error("Gemini error:", result);
 
-        return sendJSON(res, 502, {
+        res.writeHead(response.status, {
+          "Content-Type": "application/json"
+        });
+
+        return res.end(JSON.stringify({
           error: "Gemini request failed",
-          status: response.status
-        });
+          details: result.error?.message || JSON.stringify(result)
+        }));
       }
 
-      const reply = (
-        result.candidates?.[0]?.content?.parts || []
-      )
-        .map(part => part.text || "")
-        .join("")
-        .trim();
+      const reply = (result.steps || [])
+        .filter(step => step.type === "model_output")
+        .flatMap(step => step.content || [])
+        .filter(item => item.type === "text")
+        .map(item => item.text)
+        .join("\n");
 
-      if (!reply) {
-        return sendJSON(res, 502, {
-          error: "Gemini returned no text."
-        });
-      }
-
-      return sendJSON(res, 200, {
-        success: true,
-        reply: reply,
-        model: MODEL
+      res.writeHead(200, {
+        "Content-Type": "application/json"
       });
+
+      return res.end(JSON.stringify({
+        reply: reply || "لم يصل رد نصي من Gemini."
+      }));
 
     } catch (error) {
-      console.error("Chat error:", error.message);
+      console.error("Server error:", error);
 
-      if (error.message === "BODY_TOO_LARGE") {
-        return sendJSON(res, 413, {
-          error: "Message is too large."
-        });
-      }
-
-      if (error.name === "TimeoutError") {
-        return sendJSON(res, 504, {
-          error: "AI request timed out."
-        });
-      }
-
-      return sendJSON(res, 500, {
-        error: "Internal server error."
+      res.writeHead(500, {
+        "Content-Type": "application/json"
       });
+
+      return res.end(JSON.stringify({
+        error: "Server error",
+        details: error.message
+      }));
     }
   }
 
-  return sendJSON(res, 404, {
-    error: "Not found"
+  if (req.method === "GET") {
+    const relativePath = url.pathname === "/"
+      ? "index.html"
+      : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+
+    const filePath = path.resolve(PUBLIC_DIR, relativePath);
+
+    if (
+      !filePath.startsWith(PUBLIC_DIR + path.sep) &&
+      filePath !== path.join(PUBLIC_DIR, "index.html")
+    ) {
+      res.writeHead(403);
+      return res.end("Forbidden");
+    }
+
+    fs.readFile(filePath, (error, content) => {
+      if (error) {
+        res.writeHead(404, {
+          "Content-Type": "text/plain"
+        });
+        return res.end("Not found");
+      }
+
+      const ext = path.extname(filePath).toLowerCase();
+
+      const types = {
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".json": "application/json",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".svg": "image/svg+xml",
+        ".ico": "image/x-icon"
+      };
+
+      res.writeHead(200, {
+        "Content-Type": types[ext] || "application/octet-stream"
+      });
+
+      res.end(content);
+    });
+
+    return;
+  }
+
+  res.writeHead(404, {
+    "Content-Type": "application/json"
   });
+
+  res.end(JSON.stringify({
+    error: "Not found"
+  }));
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    "Kingdoms AI Core v3.0 is running on port " + PORT
-  );
+  console.log("Kingdoms AI server running on port " + PORT);
+  console.log("Gemini model: " + AI_MODEL);
 });
+  

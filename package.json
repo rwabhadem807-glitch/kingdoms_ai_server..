@@ -1,13 +1,16 @@
 
 {
-  "name": "kingdoms-ai-core",
-  "version": "1.0.0",
-  "description": "Kingdoms AI Core - Cloud AI Engine",
+  "name": "kingdoms-ai-ultimate",
+  "version": "7.0.0",
+  "description": "Kingdoms AI Ultimate - Hybrid AI Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
 }

@@ -1,0 +1,13 @@
+
+{
+  "name": "kingdoms-ai-core",
+  "version": "1.0.0",
+  "description": "Kingdoms AI Core - Cloud AI Engine",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

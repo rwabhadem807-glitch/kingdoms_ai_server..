@@ -4,131 +4,254 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kingdoms AI Core</title>
+<title>Kingdoms AI 4.0</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#0b1020;color:#fff;
+ margin:0;background:#090e1b;color:#fff;
  font-family:Arial,sans-serif;height:100dvh;
- display:flex;flex-direction:column
+ display:flex;overflow:hidden
 }
-header{
- padding:18px;background:#151e35;
- border-bottom:1px solid #34415e;
- display:flex;align-items:center;gap:12px
+.sidebar{
+ width:245px;background:#111a2d;
+ border-left:1px solid #26334c;
+ padding:18px;display:flex;flex-direction:column;
+ gap:12px
 }
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .logo{
- width:43px;height:43px;border-radius:13px;
- background:linear-gradient(135deg,#7c5cff,#16b8a6);
- display:grid;place-items:center;font-size:23px
+ width:44px;height:44px;border-radius:14px;
+ background:linear-gradient(135deg,#8065ff,#16b8a6);
+ display:grid;place-items:center;font-size:24px
 }
-h1{font-size:18px;margin:0}
-.status{color:#62dfb4;font-size:12px;margin-top:5px}
-#messages{
- flex:1;overflow-y:auto;padding:16px;
- display:flex;flex-direction:column;gap:14px
+.brand h2{font-size:16px;margin:0}
+.brand small{color:#8d9db9}
+.nav{
+ padding:13px;border-radius:12px;
+ background:transparent;color:#aab8d0;
+ cursor:pointer;border:0;text-align:right;
+ font-size:14px
 }
+.nav:hover,.nav.active{background:#263653;color:white}
+.bottom{margin-top:auto;color:#7f91ad;font-size:12px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{
+ height:72px;padding:15px 22px;
+ background:#111a2d;border-bottom:1px solid #26334c;
+ display:flex;align-items:center;justify-content:space-between
+}
+header h1{font-size:17px;margin:0}
+.status{font-size:12px;color:#58ddb2;margin-top:5px}
+#page{flex:1;overflow-y:auto;padding:22px}
+.welcome{text-align:center;margin:55px auto 30px;max-width:500px}
+.welcome .big{font-size:65px}
+.welcome h2{font-size:24px}
+.welcome p{color:#91a3c0;line-height:2}
+.cards{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;max-width:650px;margin:25px auto
+}
+.card{
+ padding:17px;background:#151f35;
+ border:1px solid #293954;border-radius:16px;
+ cursor:pointer;color:white;text-align:right
+}
+.card:hover{border-color:#8065ff}
+.card b{display:block;margin-bottom:8px}
+.card span{font-size:12px;color:#9aabc5}
+#messages{display:flex;flex-direction:column;gap:14px}
 .message{
- max-width:88%;padding:13px 15px;
- border-radius:16px;line-height:1.7;
+ max-width:88%;padding:13px 16px;
+ border-radius:15px;line-height:1.8;
  white-space:pre-wrap;overflow-wrap:anywhere
 }
 .user{background:#354c82;align-self:flex-start}
-.ai{background:#19253d;align-self:flex-end}
-.welcome{
- margin:auto;text-align:center;color:#aab9d2;
- line-height:2
-}
-footer{padding:12px;background:#151e35}
-form{display:flex;gap:8px}
+.ai{background:#192842;align-self:flex-end}
+footer{padding:14px;background:#111a2d;border-top:1px solid #26334c}
+form{display:flex;gap:9px;max-width:900px;margin:auto}
 input{
- flex:1;min-width:0;padding:14px;
+ flex:1;min-width:0;padding:15px;
  border:1px solid #34415e;border-radius:13px;
- background:#0b1020;color:white;font-size:15px
+ background:#090e1b;color:white;font-size:15px;outline:none
 }
+input:focus{border-color:#8065ff}
 button{
- border:0;border-radius:13px;padding:0 18px;
- background:#7962ef;color:white;font-weight:bold
+ border:0;border-radius:13px;padding:0 20px;
+ background:#7962ef;color:white;font-weight:bold;
+ cursor:pointer
 }
 button:disabled{opacity:.5}
-.small{text-align:center;color:#8999b5;font-size:11px;margin-top:9px}
+.small{text-align:center;color:#788ba9;font-size:11px;margin-top:10px}
+#mobileMenu{display:none}
+.panel{
+ max-width:750px;margin:20px auto;
+ background:#151f35;border:1px solid #293954;
+ padding:22px;border-radius:16px
+}
+.panel h2{margin-top:0}
+.panel p{color:#9aabc5;line-height:1.8}
+@media(max-width:700px){
+ .sidebar{width:65px;padding:10px 6px;align-items:center}
+ .brand{justify-content:center}
+ .brand div:last-child,.nav .label,.bottom{display:none}
+ .nav{width:49px;height:48px;text-align:center;padding:12px;font-size:18px}
+ #page{padding:14px}
+ header{padding:12px}
+ .cards{gap:8px}
+ .card{padding:13px}
+ #mobileMenu{display:block}
+}
 </style>
 </head>
 <body>
-<header>
- <div class="logo">🏰</div>
- <div>
-  <h1>Kingdoms AI Core</h1>
-  <div class="status">● Cloud AI Assistant</div>
+
+<aside class="sidebar">
+ <div class="brand">
+  <div class="logo">🏰</div>
+  <div>
+   <h2>Kingdoms AI</h2>
+   <small>Core 4.0</small>
+  </div>
  </div>
+
+ <button class="nav active" data-page="chat">💬 <span class="label">المحادثة</span></button>
+ <button class="nav" data-page="memory">🧠 <span class="label">الذاكرة</span></button>
+ <button class="nav" data-page="godot">🎮 <span class="label">مساعد Godot</span></button>
+ <button class="nav" data-page="tasks">🤖 <span class="label">المهام الذكية</span></button>
+ <button class="nav" data-page="files">📁 <span class="label">الملفات</span></button>
+ <button class="nav" data-page="settings">⚙️ <span class="label">الإعدادات</span></button>
+
+ <div class="bottom">Kingdoms AI Cloud<br>Version 4.0</div>
+</aside>
+
+<section class="main">
+<header>
+ <div>
+  <h1 id="pageTitle">المساعد الذكي</h1>
+  <div class="status">● Kingdoms AI Cloud</div>
+ </div>
+ <div>👑 <button id="mobileMenu" onclick="showPage('chat')">💬</button></div>
 </header>
 
-<main id="messages">
- <div class="welcome">
-  <div style="font-size:48px">🧠</div>
-  <h2>مرحباً بك في Kingdoms AI</h2>
-  أنا مساعدك الذكي لتطوير ممالك الأساطير.
-  <br>كيف يمكنني مساعدتك اليوم؟
- </div>
+<main id="page">
+ <section id="chatSection">
+  <div class="welcome" id="welcome">
+   <div class="big">🧠</div>
+   <h2>مرحباً بك في Kingdoms AI</h2>
+   <p>منصة الذكاء الاصطناعي الخاصة بك.<br>كيف يمكنني مساعدتك اليوم؟</p>
+  </div>
+
+  <div class="cards" id="quickCards">
+   <div class="card" onclick="quick('ساعدني في تطوير لعبة ممالك الأساطير باستخدام Godot')">
+    <b>🎮 تطوير الألعاب</b>
+    <span>ابدأ بناء عالمك الخاص.</span>
+   </div>
+   <div class="card" onclick="quick('ساعدني في تخطيط مهمة وتنفيذها خطوة بخطوة')">
+    <b>🤖 تنفيذ المهام</b>
+    <span>خطط ونظم أعمالك.</span>
+   </div>
+   <div class="card" onclick="quick('اشرح لي كيف تعمل الذاكرة الذكية')">
+    <b>🧠 الذاكرة</b>
+    <span>إدارة المعرفة والسياق.</span>
+   </div>
+   <div class="card" onclick="quick('أريد تحليل ملف أو صورة')">
+    <b>📁 تحليل الملفات</b>
+    <span>مساعدة في فهم محتواك.</span>
+   </div>
+  </div>
+
+  <div id="messages"></div>
+ </section>
+
+ <section id="otherSection" hidden>
+  <div class="panel">
+   <h2 id="panelTitle"></h2>
+   <p id="panelText"></p>
+   <button onclick="showPage('chat')">العودة للمحادثة</button>
+  </div>
+ </section>
 </main>
 
 <footer>
  <form id="chatForm">
-  <input id="message" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+  <input id="message" placeholder="اكتب رسالتك إلى Kingdoms AI..." autocomplete="off">
   <button id="send">إرسال</button>
  </form>
  <div class="small">Kingdoms AI Core • Cloud Edition</div>
 </footer>
+</section>
 
 <script>
-const API_URL = window.location.origin + "/api/chat";
-const messages = document.getElementById("messages");
-const form = document.getElementById("chatForm");
-const input = document.getElementById("message");
-const send = document.getElementById("send");
+const API_URL=location.origin+"/api/chat";
+const messages=document.getElementById("messages");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+const form=document.getElementById("chatForm");
 
-function addMessage(text, type) {
- const welcome = messages.querySelector(".welcome");
- if (welcome) welcome.remove();
+const pages={
+ chat:["المساعد الذكي",""],
+ memory:["الذاكرة الذكية","ستكون هنا مساحة إدارة ذاكرة Kingdoms AI. الذاكرة الدائمة تحتاج إلى تخزين آمن في قاعدة بيانات على الخادم."],
+ godot:["مساعد تطوير الألعاب","مساحة متخصصة لمساعدتك في تصميم وبرمجة لعبة ممالك الأساطير باستخدام Godot. يمكنك طلب كتابة الأكواد وشرحها."],
+ tasks:["المهام الذكية","مركز تخطيط المهام. سيُضاف إليه نظام متابعة الخطوات وتنفيذ الأدوات بموافقتك."],
+ files:["الملفات","مساحة مخصصة لتحليل الملفات والصور. سيتم ربطها بخادم يدعم استقبال الملفات وفحصها."],
+ settings:["الإعدادات","إعدادات Kingdoms AI وإدارة الاتصال بالنموذج والخادم."]
+};
 
- const el = document.createElement("div");
- el.className = "message " + type;
- el.textContent = text;
+function showPage(name){
+ document.querySelectorAll(".nav").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===name);
+ });
+ document.getElementById("pageTitle").textContent=pages[name][0];
+ const chat=name==="chat";
+ document.getElementById("chatSection").hidden=!chat;
+ document.getElementById("otherSection").hidden=chat;
+ document.getElementById("panelTitle").textContent=pages[name][0];
+ document.getElementById("panelText").textContent=pages[name][1];
+}
+
+document.querySelectorAll(".nav").forEach(b=>{
+ b.addEventListener("click",()=>showPage(b.dataset.page));
+});
+
+function addMessage(text,type){
+ document.getElementById("welcome").hidden=true;
+ document.getElementById("quickCards").hidden=true;
+ const el=document.createElement("div");
+ el.className="message "+type;
+ el.textContent=text;
  messages.appendChild(el);
- messages.scrollTop = messages.scrollHeight;
+ messages.scrollTop=messages.scrollHeight;
  return el;
 }
 
-form.addEventListener("submit", async (event) => {
- event.preventDefault();
+function quick(text){
+ input.value=text;
+ form.requestSubmit();
+}
 
- const message = input.value.trim();
- if (!message || send.disabled) return;
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const message=input.value.trim();
+ if(!message||send.disabled)return;
 
- addMessage(message, "user");
- input.value = "";
- send.disabled = true;
+ addMessage(message,"user");
+ input.value="";
+ send.disabled=true;
+ const loading=addMessage("جاري التفكير...","ai");
 
- const loading = addMessage("جاري التفكير...", "ai");
-
- try {
-  const response = await fetch(API_URL, {
-   method: "POST",
-   headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({message})
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
   });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-   throw new Error(data.error || "حدث خطأ في الخادم");
-  }
-
-  loading.textContent = data.reply || "لم تصل إجابة.";
- } catch (error) {
-  loading.textContent = "تعذر الاتصال: " + error.message;
- } finally {
-  send.disabled = false;
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.details||data.error||"حدث خطأ");
+  loading.textContent=data.reply||"لم تصل إجابة.";
+ }catch(error){
+  loading.textContent="تعذر الاتصال: "+error.message;
+ }finally{
+  send.disabled=false;
   input.focus();
  }
 });

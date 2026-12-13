@@ -3,258 +3,740 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kingdoms AI 4.0</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090e1b">
+<title>Kingdoms AI 5.0</title>
 <style>
+:root{
+--bg:#090e1b;--side:#101a2d;--panel:#151f35;
+--line:#293954;--text:#f4f7ff;--muted:#91a3c0;
+--accent:#8065ff;--user:#354c82
+}
+body.light{
+--bg:#f3f6fc;--side:#fff;--panel:#fff;
+--line:#dce3f0;--text:#182238;--muted:#65738d;
+--user:#dce6ff
+}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{
- margin:0;background:#090e1b;color:#fff;
- font-family:Arial,sans-serif;height:100dvh;
- display:flex;overflow:hidden
+margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif;height:100dvh;
+display:flex;overflow:hidden
 }
+button,input,textarea{font:inherit}
+button{cursor:pointer}
 .sidebar{
- width:245px;background:#111a2d;
- border-left:1px solid #26334c;
- padding:18px;display:flex;flex-direction:column;
- gap:12px
+width:255px;flex-shrink:0;background:var(--side);
+border-left:1px solid var(--line);padding:16px;
+display:flex;flex-direction:column;gap:10px;z-index:5
 }
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 3px 18px}
 .logo{
- width:44px;height:44px;border-radius:14px;
- background:linear-gradient(135deg,#8065ff,#16b8a6);
- display:grid;place-items:center;font-size:24px
+width:45px;height:45px;border-radius:14px;
+background:linear-gradient(135deg,#8065ff,#18b8a6);
+display:grid;place-items:center;font-size:24px
 }
-.brand h2{font-size:16px;margin:0}
-.brand small{color:#8d9db9}
+.brand h2{font-size:16px;margin:0 0 5px}
+.brand small{color:var(--muted);font-size:11px}
+.primary{
+background:var(--accent);color:white;border:0;
+border-radius:12px;padding:13px;font-weight:bold
+}
+.nav,.history-item,.icon-btn,.quick-card,.action-btn{
+border:1px solid transparent;color:var(--text);
+border-radius:12px;background:transparent
+}
 .nav{
- padding:13px;border-radius:12px;
- background:transparent;color:#aab8d0;
- cursor:pointer;border:0;text-align:right;
- font-size:14px
+padding:12px;text-align:right;color:var(--muted);
+font-size:14px
 }
-.nav:hover,.nav.active{background:#263653;color:white}
-.bottom{margin-top:auto;color:#7f91ad;font-size:12px}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.nav:hover,.nav.active,.history-item:hover{
+background:var(--panel);color:var(--text)
+}
+.section-label{color:var(--muted);font-size:11px;padding:12px 8px 3px}
+.history{overflow:auto;display:flex;flex-direction:column;gap:5px}
+.history-item{
+padding:10px;text-align:right;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis;font-size:13px
+}
+.history-item.active{background:var(--panel);border-color:var(--line)}
+.sidebar-bottom{
+margin-top:auto;border-top:1px solid var(--line);
+padding-top:12px;color:var(--muted);font-size:11px;line-height:1.8
+}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
 header{
- height:72px;padding:15px 22px;
- background:#111a2d;border-bottom:1px solid #26334c;
- display:flex;align-items:center;justify-content:space-between
+height:68px;flex-shrink:0;padding:12px 20px;
+background:var(--side);border-bottom:1px solid var(--line);
+display:flex;align-items:center;justify-content:space-between;gap:12px
 }
-header h1{font-size:17px;margin:0}
-.status{font-size:12px;color:#58ddb2;margin-top:5px}
+.header-left{display:flex;align-items:center;gap:12px}
+header h1{font-size:16px;margin:0 0 5px}
+.status{font-size:11px;color:#18b8a6}
+.header-actions{display:flex;gap:8px}
+.icon-btn{
+padding:9px 11px;border-color:var(--line);
+background:var(--panel);font-size:14px
+}
 #page{flex:1;overflow-y:auto;padding:22px}
-.welcome{text-align:center;margin:55px auto 30px;max-width:500px}
-.welcome .big{font-size:65px}
+.welcome{text-align:center;margin:45px auto 25px;max-width:560px}
+.welcome .big{font-size:58px}
 .welcome h2{font-size:24px}
-.welcome p{color:#91a3c0;line-height:2}
+.welcome p{color:var(--muted);line-height:1.9}
 .cards{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:12px;max-width:650px;margin:25px auto
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:12px;max-width:680px;margin:25px auto
 }
-.card{
- padding:17px;background:#151f35;
- border:1px solid #293954;border-radius:16px;
- cursor:pointer;color:white;text-align:right
+.quick-card{
+padding:17px;background:var(--panel);
+border-color:var(--line);text-align:right
 }
-.card:hover{border-color:#8065ff}
-.card b{display:block;margin-bottom:8px}
-.card span{font-size:12px;color:#9aabc5}
-#messages{display:flex;flex-direction:column;gap:14px}
+.quick-card:hover{border-color:var(--accent)}
+.quick-card b{display:block;margin-bottom:8px}
+.quick-card span{font-size:12px;color:var(--muted)}
+#messages{
+display:flex;flex-direction:column;gap:15px;
+max-width:900px;margin:auto;padding-bottom:20px
+}
 .message{
- max-width:88%;padding:13px 16px;
- border-radius:15px;line-height:1.8;
- white-space:pre-wrap;overflow-wrap:anywhere
+max-width:90%;padding:13px 16px;border-radius:16px;
+line-height:1.85;overflow-wrap:anywhere
 }
-.user{background:#354c82;align-self:flex-start}
-.ai{background:#192842;align-self:flex-end}
-footer{padding:14px;background:#111a2d;border-top:1px solid #26334c}
-form{display:flex;gap:9px;max-width:900px;margin:auto}
-input{
- flex:1;min-width:0;padding:15px;
- border:1px solid #34415e;border-radius:13px;
- background:#090e1b;color:white;font-size:15px;outline:none
+.message.user{background:var(--user);align-self:flex-start}
+.message.ai{
+background:var(--panel);border:1px solid var(--line);
+align-self:flex-end;width:fit-content;min-width:120px
 }
-input:focus{border-color:#8065ff}
-button{
- border:0;border-radius:13px;padding:0 20px;
- background:#7962ef;color:white;font-weight:bold;
- cursor:pointer
+.message pre{
+direction:ltr;text-align:left;white-space:pre;
+overflow:auto;background:#080d18;color:#e8edff;
+padding:14px;border-radius:10px;font-size:12px
 }
-button:disabled{opacity:.5}
-.small{text-align:center;color:#788ba9;font-size:11px;margin-top:10px}
-#mobileMenu{display:none}
+.message code:not(pre code){
+direction:ltr;background:var(--bg);padding:2px 5px;border-radius:5px
+}
+.message-actions{display:flex;gap:7px;margin-top:9px}
+.action-btn{
+font-size:11px;color:var(--muted);padding:6px 9px;
+border-color:var(--line)
+}
+footer{
+padding:12px 16px;background:var(--side);
+border-top:1px solid var(--line)
+}
+.composer{
+max-width:900px;margin:auto;background:var(--bg);
+border:1px solid var(--line);border-radius:16px;
+padding:8px;display:flex;gap:8px;align-items:flex-end
+}
+.composer:focus-within{border-color:var(--accent)}
+#message{
+flex:1;min-width:0;max-height:150px;resize:none;
+border:0;outline:0;background:transparent;
+color:var(--text);padding:10px;font-size:14px;line-height:1.6
+}
+.send-btn{
+border:0;border-radius:11px;background:var(--accent);
+color:white;padding:12px 17px;font-weight:bold
+}
+.send-btn:disabled{opacity:.5}
+.footer-note{text-align:center;color:var(--muted);font-size:10px;margin-top:8px}
 .panel{
- max-width:750px;margin:20px auto;
- background:#151f35;border:1px solid #293954;
- padding:22px;border-radius:16px
+max-width:850px;margin:10px auto;background:var(--panel);
+border:1px solid var(--line);padding:22px;border-radius:17px
 }
-.panel h2{margin-top:0}
-.panel p{color:#9aabc5;line-height:1.8}
-@media(max-width:700px){
- .sidebar{width:65px;padding:10px 6px;align-items:center}
- .brand{justify-content:center}
- .brand div:last-child,.nav .label,.bottom{display:none}
- .nav{width:49px;height:48px;text-align:center;padding:12px;font-size:18px}
- #page{padding:14px}
- header{padding:12px}
- .cards{gap:8px}
- .card{padding:13px}
- #mobileMenu{display:block}
+.panel h2{margin:0 0 12px}
+.panel p,.muted{color:var(--muted);line-height:1.8}
+.tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tool-card{
+background:var(--bg);padding:15px;border-radius:13px;
+border:1px solid var(--line)
+}
+.tool-card b{display:block;margin-bottom:7px}
+.tool-card p{font-size:12px;color:var(--muted);line-height:1.7}
+.setting-row{
+display:flex;justify-content:space-between;align-items:center;
+gap:15px;padding:14px 0;border-bottom:1px solid var(--line)
+}
+.setting-row small{display:block;color:var(--muted);margin-top:5px}
+select{
+background:var(--bg);color:var(--text);
+border:1px solid var(--line);border-radius:10px;padding:10px
+}
+#menuBtn{display:none}
+@media(max-width:760px){
+.sidebar{
+position:fixed;right:0;top:0;bottom:0;width:280px;
+transform:translateX(105%);transition:.22s
+}
+body.menu-open .sidebar{transform:translateX(0)}
+#menuBtn{display:block}
+#page{padding:14px}
+header{padding:10px 12px}
+.message{max-width:96%}
+.welcome{margin-top:30px}
+}
+@media(max-width:390px){
+.cards{grid-template-columns:1fr}
+.tool-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
 
 <aside class="sidebar">
- <div class="brand">
-  <div class="logo">🏰</div>
-  <div>
-   <h2>Kingdoms AI</h2>
-   <small>Core 4.0</small>
-  </div>
- </div>
+<div class="brand">
+<div class="logo">🏰</div>
+<div><h2>Kingdoms AI</h2><small>Core 5.0</small></div>
+</div>
 
- <button class="nav active" data-page="chat">💬 <span class="label">المحادثة</span></button>
- <button class="nav" data-page="memory">🧠 <span class="label">الذاكرة</span></button>
- <button class="nav" data-page="godot">🎮 <span class="label">مساعد Godot</span></button>
- <button class="nav" data-page="tasks">🤖 <span class="label">المهام الذكية</span></button>
- <button class="nav" data-page="files">📁 <span class="label">الملفات</span></button>
- <button class="nav" data-page="settings">⚙️ <span class="label">الإعدادات</span></button>
+<button class="primary" id="newChat">＋ محادثة جديدة</button>
 
- <div class="bottom">Kingdoms AI Cloud<br>Version 4.0</div>
+<button class="nav active" data-page="chat">💬 المحادثة</button>
+<button class="nav" data-page="godot">🎮 مساعد Godot</button>
+<button class="nav" data-page="tasks">🤖 المهام الذكية</button>
+<button class="nav" data-page="memory">🧠 الذاكرة المحلية</button>
+<button class="nav" data-page="files">📁 الملفات</button>
+<button class="nav" data-page="settings">⚙️ الإعدادات</button>
+
+<div class="section-label">المحادثات السابقة</div>
+<div class="history" id="history"></div>
+
+<div class="sidebar-bottom">
+● Kingdoms AI Cloud<br>
+Version 5.0
+</div>
 </aside>
 
 <section class="main">
 <header>
- <div>
-  <h1 id="pageTitle">المساعد الذكي</h1>
-  <div class="status">● Kingdoms AI Cloud</div>
- </div>
- <div>👑 <button id="mobileMenu" onclick="showPage('chat')">💬</button></div>
+<div class="header-left">
+<button class="icon-btn" id="menuBtn">☰</button>
+<div>
+<h1 id="pageTitle">المساعد الذكي</h1>
+<div class="status" id="status">● جاهز للاتصال</div>
+</div>
+</div>
+<div class="header-actions">
+<button class="icon-btn" id="exportBtn">⇩</button>
+<button class="icon-btn" id="themeBtn">☀️</button>
+</div>
 </header>
 
 <main id="page">
- <section id="chatSection">
-  <div class="welcome" id="welcome">
-   <div class="big">🧠</div>
-   <h2>مرحباً بك في Kingdoms AI</h2>
-   <p>منصة الذكاء الاصطناعي الخاصة بك.<br>كيف يمكنني مساعدتك اليوم؟</p>
-  </div>
+<section id="chatSection">
+<div class="welcome" id="welcome">
+<div class="big">🧠</div>
+<h2>مرحباً بك في Kingdoms AI</h2>
+<p>مساعدك الذكي لتطوير الأفكار والألعاب والبرمجة.<br>كيف يمكنني مساعدتك اليوم؟</p>
+</div>
 
-  <div class="cards" id="quickCards">
-   <div class="card" onclick="quick('ساعدني في تطوير لعبة ممالك الأساطير باستخدام Godot')">
-    <b>🎮 تطوير الألعاب</b>
-    <span>ابدأ بناء عالمك الخاص.</span>
-   </div>
-   <div class="card" onclick="quick('ساعدني في تخطيط مهمة وتنفيذها خطوة بخطوة')">
-    <b>🤖 تنفيذ المهام</b>
-    <span>خطط ونظم أعمالك.</span>
-   </div>
-   <div class="card" onclick="quick('اشرح لي كيف تعمل الذاكرة الذكية')">
-    <b>🧠 الذاكرة</b>
-    <span>إدارة المعرفة والسياق.</span>
-   </div>
-   <div class="card" onclick="quick('أريد تحليل ملف أو صورة')">
-    <b>📁 تحليل الملفات</b>
-    <span>مساعدة في فهم محتواك.</span>
-   </div>
-  </div>
+<div class="cards" id="quickCards">
+<button class="quick-card" data-prompt="ساعدني في تطوير لعبة ممالك الأساطير باستخدام Godot">
+<b>🎮 تطوير الألعاب</b><span>بناء عالمك الخاص.</span>
+</button>
+<button class="quick-card" data-prompt="ساعدني في تخطيط مهمة وتنفيذها خطوة بخطوة">
+<b>🤖 المهام الذكية</b><span>خطط ونظم أعمالك.</span>
+</button>
+<button class="quick-card" data-prompt="اشرح لي كيف تعمل الذاكرة الذكية">
+<b>🧠 الذاكرة</b><span>تنظيم المعرفة والسياق.</span>
+</button>
+<button class="quick-card" data-prompt="ساعدني في كتابة كود JavaScript واشرحه">
+<b>💻 البرمجة</b><span>كتابة الأكواد وشرحها.</span>
+</button>
+</div>
+<div id="messages"></div>
+</section>
 
-  <div id="messages"></div>
- </section>
-
- <section id="otherSection" hidden>
-  <div class="panel">
-   <h2 id="panelTitle"></h2>
-   <p id="panelText"></p>
-   <button onclick="showPage('chat')">العودة للمحادثة</button>
-  </div>
- </section>
+<section id="otherSection" hidden>
+<div class="panel">
+<h2 id="panelTitle"></h2>
+<div id="panelBody"></div>
+</div>
+</section>
 </main>
 
-<footer>
- <form id="chatForm">
-  <input id="message" placeholder="اكتب رسالتك إلى Kingdoms AI..." autocomplete="off">
-  <button id="send">إرسال</button>
- </form>
- <div class="small">Kingdoms AI Core • Cloud Edition</div>
+<footer id="chatFooter">
+<form class="composer" id="chatForm">
+<textarea id="message" rows="1" placeholder="اكتب رسالتك إلى Kingdoms AI..." autocomplete="off"></textarea>
+<button class="send-btn" id="send">إرسال ↑</button>
+</form>
+<div class="footer-note">Kingdoms AI 5.0 • Cloud Edition</div>
 </footer>
 </section>
 
 <script>
+"use strict";
+
 const API_URL=location.origin+"/api/chat";
-const messages=document.getElementById("messages");
-const input=document.getElementById("message");
-const send=document.getElementById("send");
-const form=document.getElementById("chatForm");
+const $=id=>document.getElementById(id);
+const messages=$("messages");
+const input=$("message");
+const send=$("send");
+const form=$("chatForm");
+
+let chats=[];
+let currentId=null;
+let isBusy=false;
+
+function uid(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function loadChats(){
+try{
+chats=JSON.parse(localStorage.getItem("kingdoms_chats_v5")||"[]");
+if(!Array.isArray(chats))chats=[];
+}catch{chats=[]}
+}
+
+function saveChats(){
+try{
+localStorage.setItem("kingdoms_chats_v5",JSON.stringify(chats));
+}catch{
+setStatus("مساحة التخزين ممتلئة",true);
+}
+}
+
+function activeChat(){
+return chats.find(c=>c.id===currentId);
+}
+
+function setStatus(text,error=false){
+$("status").textContent="● "+text;
+$("status").style.color=error?"#f0a36b":"#18b8a6";
+}
+
+function newChat(){
+const c={
+id:uid(),
+title:"محادثة جديدة",
+updated:Date.now(),
+items:[]
+};
+chats.unshift(c);
+currentId=c.id;
+saveChats();
+renderHistory();
+renderChat();
+showPage("chat");
+}
+
+function renderHistory(){
+const host=$("history");
+host.replaceChildren();
+
+chats.forEach(c=>{
+const b=document.createElement("button");
+b.className="history-item"+(c.id===currentId?" active":"");
+b.textContent="💬 "+c.title;
+b.onclick=()=>{
+currentId=c.id;
+renderHistory();
+renderChat();
+showPage("chat");
+};
+host.appendChild(b);
+});
+
+if(!chats.length){
+host.textContent="لا توجد محادثات";
+}
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+function formatText(text){
+let s=escapeHTML(text);
+s=s.replace(/```([\w-]*)\n?([\s\S]*?)```/g,
+(_,lang,code)=>'<pre><code>'+code.trimEnd()+'</code></pre>');
+s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+s=s.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+s=s.replace(/\n/g,'<br>');
+return s;
+}
+
+function drawMessage(m,index,append=true){
+const wrap=document.createElement("div");
+wrap.className="message "+(m.role==="user"?"user":"ai");
+
+const content=document.createElement("div");
+content.innerHTML=formatText(m.text);
+wrap.appendChild(content);
+
+if(m.role==="assistant"){
+const actions=document.createElement("div");
+actions.className="message-actions";
+
+const copy=document.createElement("button");
+copy.className="action-btn";
+copy.textContent="📋 نسخ";
+copy.onclick=async()=>{
+try{
+await navigator.clipboard.writeText(m.text);
+copy.textContent="تم النسخ ✓";
+}catch{
+copy.textContent="تعذر النسخ";
+}
+};
+actions.appendChild(copy);
+
+const retry=document.createElement("button");
+retry.className="action-btn";
+retry.textContent="↻ إعادة المحاولة";
+retry.onclick=()=>retryAnswer(index);
+actions.appendChild(retry);
+
+wrap.appendChild(actions);
+}
+
+if(append)messages.appendChild(wrap);
+return wrap;
+}
+
+function renderChat(){
+messages.replaceChildren();
+const c=activeChat();
+const items=c?.items||[];
+
+$("welcome").hidden=items.length>0;
+$("quickCards").hidden=items.length>0;
+
+items.forEach((m,i)=>drawMessage(m,i));
+}
+
+function addItem(role,text){
+const c=activeChat();
+if(!c)return null;
+
+const item={role,text,at:Date.now()};
+c.items.push(item);
+c.updated=Date.now();
+
+if(role==="user"&&c.title==="محادثة جديدة"){
+c.title=text.slice(0,38);
+}
+
+chats.sort((a,b)=>b.updated-a.updated);
+saveChats();
+renderHistory();
+return item;
+}
+
+async function askAI(prompt){
+if(isBusy)return;
+if(!currentId)newChat();
+
+isBusy=true;
+send.disabled=true;
+send.textContent="...";
+
+addItem("user",prompt);
+drawMessage({role:"user",text:prompt});
+
+const loading=drawMessage({
+role:"assistant",
+text:"جاري التفكير..."
+});
+
+setStatus("جارٍ التواصل مع Gemini");
+
+try{
+const response=await fetch(API_URL,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:prompt})
+});
+
+let data={};
+try{
+data=await response.json();
+}catch{}
+
+if(!response.ok){
+throw new Error(data.details||data.error||"HTTP "+response.status);
+}
+
+const reply=typeof data.reply==="string"
+?data.reply
+:"لم تصل إجابة من الخادم.";
+
+loading.remove();
+const saved=addItem("assistant",reply);
+drawMessage(saved,activeChat().items.length-1);
+
+setStatus("متصل وجاهز");
+
+}catch(error){
+loading.remove();
+const errorText="تعذر الاتصال: "+error.message;
+const saved=addItem("assistant",errorText);
+drawMessage(saved,activeChat().items.length-1);
+setStatus("تعذر الاتصال بالخادم",true);
+
+}finally{
+isBusy=false;
+send.disabled=false;
+send.textContent="إرسال ↑";
+input.focus();
+saveChats();
+renderHistory();
+}
+}
+
+async function retryAnswer(index){
+const c=activeChat();
+if(!c||isBusy)return;
+
+let userIndex=index-1;
+
+while(userIndex>=0&&c.items[userIndex].role!=="user"){
+userIndex--;
+}
+
+if(userIndex<0)return;
+
+const prompt=c.items[userIndex].text;
+c.items=c.items.slice(0,userIndex);
+saveChats();
+renderChat();
+await askAI(prompt);
+}
+
+form.addEventListener("submit",e=>{
+e.preventDefault();
+const value=input.value.trim();
+
+if(!value||isBusy)return;
+
+input.value="";
+input.style.height="auto";
+
+if(!currentId)newChat();
+
+askAI(value);
+});
+
+input.addEventListener("input",()=>{
+input.style.height="auto";
+input.style.height=Math.min(input.scrollHeight,150)+"px";
+});
+
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+form.requestSubmit();
+}
+});
+
+document.querySelectorAll("[data-prompt]").forEach(b=>{
+b.onclick=()=>{
+input.value=b.dataset.prompt;
+form.requestSubmit();
+};
+});
+
+$("newChat").onclick=newChat;
+
+$("menuBtn").onclick=()=>{
+document.body.classList.toggle("menu-open");
+};
 
 const pages={
- chat:["المساعد الذكي",""],
- memory:["الذاكرة الذكية","ستكون هنا مساحة إدارة ذاكرة Kingdoms AI. الذاكرة الدائمة تحتاج إلى تخزين آمن في قاعدة بيانات على الخادم."],
- godot:["مساعد تطوير الألعاب","مساحة متخصصة لمساعدتك في تصميم وبرمجة لعبة ممالك الأساطير باستخدام Godot. يمكنك طلب كتابة الأكواد وشرحها."],
- tasks:["المهام الذكية","مركز تخطيط المهام. سيُضاف إليه نظام متابعة الخطوات وتنفيذ الأدوات بموافقتك."],
- files:["الملفات","مساحة مخصصة لتحليل الملفات والصور. سيتم ربطها بخادم يدعم استقبال الملفات وفحصها."],
- settings:["الإعدادات","إعدادات Kingdoms AI وإدارة الاتصال بالنموذج والخادم."]
+chat:["المساعد الذكي",""],
+godot:["مساعد Godot",`
+<p>مساعد متخصص لتطوير الألعاب باستخدام Godot.</p>
+<div class="tool-grid">
+<button class="quick-card" data-tool="ساعدني في إنشاء مشهد ثلاثي الأبعاد في Godot">
+<b>🎮 إنشاء مشهد</b><span>إعداد المشاهد والعناصر.</span>
+</button>
+<button class="quick-card" data-tool="اكتب لي سكربت GDScript واشرحه">
+<b>⌨️ كتابة GDScript</b><span>أكواد مع شرح.</span>
+</button>
+<button class="quick-card" data-tool="ساعدني في إصلاح خطأ في Godot">
+<b>🛠️ إصلاح الأخطاء</b><span>تحليل المشاكل.</span>
+</button>
+<button class="quick-card" data-tool="ساعدني في تصميم لعبة ممالك الأساطير">
+<b>🏰 ممالك الأساطير</b><span>تطوير أنظمة اللعبة.</span>
+</button>
+</div>`],
+
+tasks:["المهام الذكية",`
+<p>مركز تخطيط وتنظيم المهام الذكية.</p>
+<div class="tool-grid">
+<div class="tool-card"><b>🧩 تقسيم المهام</b><p>تحويل المشروع إلى خطوات صغيرة.</p></div>
+<div class="tool-card"><b>📋 خطة التنفيذ</b><p>تنظيم مراحل المشروع.</p></div>
+</div>
+<button class="primary" id="taskStart">إنشاء خطة مهمة</button>`],
+
+memory:["الذاكرة المحلية",`
+<p>تُحفظ المحادثات على جهازك باستخدام التخزين المحلي للمتصفح.</p>
+<p>هذه ليست ذاكرة سحابية يقرأها Gemini تلقائياً.</p>
+<button class="primary" id="memoryExport">تصدير نسخة احتياطية</button>`],
+
+files:["الملفات",`
+<p>رفع الملفات وتحليل الصور يحتاج إلى دعم إضافي من الخادم والنموذج.</p>
+<div class="tool-card">
+<b>📁 حالة الملفات</b>
+<p>رفع الملفات غير مفعّل بعد. يمكنك لصق النص داخل المحادثة حالياً.</p>
+</div>`],
+
+settings:["الإعدادات",`
+<div class="setting-row">
+<div><b>المظهر</b><small>اختيار المظهر.</small></div>
+<select id="themeSelect">
+<option value="dark">داكن</option>
+<option value="light">فاتح</option>
+</select>
+</div>
+<div class="setting-row">
+<div><b>إدارة المحادثات</b><small>حذف جميع المحادثات.</small></div>
+<button class="action-btn" id="clearChats">حذف الكل</button>
+</div>
+<div class="setting-row">
+<div><b>الخادم</b><small>/api/chat</small></div>
+<span>Gemini</span>
+</div>`]
 };
 
 function showPage(name){
- document.querySelectorAll(".nav").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===name);
- });
- document.getElementById("pageTitle").textContent=pages[name][0];
- const chat=name==="chat";
- document.getElementById("chatSection").hidden=!chat;
- document.getElementById("otherSection").hidden=chat;
- document.getElementById("panelTitle").textContent=pages[name][0];
- document.getElementById("panelText").textContent=pages[name][1];
+document.querySelectorAll(".nav").forEach(b=>{
+b.classList.toggle("active",b.dataset.page===name);
+});
+
+$("pageTitle").textContent=pages[name][0];
+
+const chat=name==="chat";
+$("chatSection").hidden=!chat;
+$("otherSection").hidden=chat;
+$("chatFooter").hidden=!chat;
+
+if(!chat){
+$("panelTitle").textContent=pages[name][0];
+$("panelBody").innerHTML=pages[name][1];
+bindPanel(name);
+}
+}
+
+function bindPanel(name){
+
+if(name==="godot"){
+document.querySelectorAll("[data-tool]").forEach(b=>{
+b.onclick=()=>{
+showPage("chat");
+input.value=b.dataset.tool;
+form.requestSubmit();
+};
+});
+}
+
+if(name==="tasks"){
+$("taskStart").onclick=()=>{
+showPage("chat");
+input.value="ساعدني في إنشاء خطة تنفيذ مفصلة للمهمة التالية: ";
+input.focus();
+};
+}
+
+if(name==="memory"){
+$("memoryExport").onclick=exportBackup;
+}
+
+if(name==="settings"){
+$("themeSelect").value=
+document.body.classList.contains("light")?"light":"dark";
+
+$("themeSelect").onchange=()=>{
+setTheme($("themeSelect").value);
+};
+
+$("clearChats").onclick=()=>{
+if(confirm("هل تريد حذف جميع المحادثات؟")){
+chats=[];
+currentId=null;
+saveChats();
+renderHistory();
+newChat();
+}
+};
+}
 }
 
 document.querySelectorAll(".nav").forEach(b=>{
- b.addEventListener("click",()=>showPage(b.dataset.page));
+b.onclick=()=>{
+showPage(b.dataset.page);
+document.body.classList.remove("menu-open");
+};
 });
 
-function addMessage(text,type){
- document.getElementById("welcome").hidden=true;
- document.getElementById("quickCards").hidden=true;
- const el=document.createElement("div");
- el.className="message "+type;
- el.textContent=text;
- messages.appendChild(el);
- messages.scrollTop=messages.scrollHeight;
- return el;
+function setTheme(mode){
+document.body.classList.toggle("light",mode==="light");
+localStorage.setItem("kingdoms_theme",mode);
+$("themeBtn").textContent=mode==="light"?"🌙":"☀️";
 }
 
-function quick(text){
- input.value=text;
- form.requestSubmit();
+$("themeBtn").onclick=()=>{
+setTheme(document.body.classList.contains("light")?"dark":"light");
+};
+
+function downloadFile(name,content,type){
+const blob=new Blob([content],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=name;
+a.click();
+URL.revokeObjectURL(url);
 }
 
-form.addEventListener("submit",async e=>{
- e.preventDefault();
- const message=input.value.trim();
- if(!message||send.disabled)return;
+function exportBackup(){
+downloadFile(
+"kingdoms-ai-backup.json",
+JSON.stringify(chats,null,2),
+"application/json"
+);
+}
 
- addMessage(message,"user");
- input.value="";
- send.disabled=true;
- const loading=addMessage("جاري التفكير...","ai");
+$("exportBtn").onclick=()=>{
+const c=activeChat();
 
- try{
-  const response=await fetch(API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.details||data.error||"حدث خطأ");
-  loading.textContent=data.reply||"لم تصل إجابة.";
- }catch(error){
-  loading.textContent="تعذر الاتصال: "+error.message;
- }finally{
-  send.disabled=false;
-  input.focus();
- }
-});
+if(!c||!c.items.length){
+alert("لا توجد رسائل لتصديرها.");
+return;
+}
+
+const text=c.items.map(m=>
+(m.role==="user"?"أنت":"Kingdoms AI")+":\n"+m.text
+).join("\n\n----------------\n\n");
+
+downloadFile(
+"kingdoms-chat.txt",
+text,
+"text/plain;charset=utf-8"
+);
+};
+
+loadChats();
+currentId=chats[0]?.id||null;
+renderHistory();
+
+if(!currentId){
+newChat();
+}else{
+renderChat();
+}
+
+setTheme(localStorage.getItem("kingdoms_theme")||"dark");
+
 </script>
 </body>
 </html>

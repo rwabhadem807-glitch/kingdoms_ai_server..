@@ -8,277 +8,91 @@ const path = require("path");
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 
-const AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const API_KEY = process.env.AI_API_KEY || "";
+const AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-const MAX_BODY_SIZE = 15 * 1024 * 1024;
-const MAX_FILE_SIZE = 8 * 1024 * 1024;
-const MAX_FILES = 5;
-const MAX_HISTORY = 30;
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const SUPABASE_KEY = (process.env.SUPABASE_SECRET_KEY || "").trim();
 
 const SYSTEM_INSTRUCTION = `
-أنت Kingdoms AI ALL الإصدار 8.0 Alpha.
-
-أنت مساعد ذكاء اصطناعي متخصص في:
-- البرمجة وتطوير التطبيقات.
-- Node.js وJavaScript وPython وHTML وCSS.
-- قواعد البيانات وواجهات API.
-- تطوير الألعاب وGodot 4 وGDScript.
-- تحليل الصور والملفات والمستندات.
-- إدارة المشاريع والتخطيط والتحليل.
-- حل المشكلات التقنية.
-
-قواعد العمل:
-1. تحدث بلغة المستخدم.
-2. استفد من سياق المحادثة المتاح.
-3. لا تخترع نتائج أو تدّعي تنفيذ عمليات لم تنفذها.
-4. اشرح الخطوات بوضوح.
-5. عند كتابة الأكواد، اذكر اسم الملف ومكانه.
-6. لا تكشف مفاتيح API أو البيانات السرية.
-7. لا تعرض سلسلة التفكير الداخلية.
-8. قدم النتائج والخطوات العملية.
-9. لا تنفذ إجراءات خارجية أو حساسة دون موافقة المستخدم.
-
-مشروع ممالك الأساطير:
-لعبة عالم مفتوح ثلاثية الأبعاد برسومات واقعية،
-منظور أول وثالث، ممالك وعوالم متعددة،
-شخصيات ذكية ومهام تفاعلية وقصة سينمائية.
-
-أنت المحرك الأساسي لمنصة Kingdoms AI ALL.
+أنت Kingdoms AI ALL، مساعد ذكاء اصطناعي متقدم.
+تحدث بلغة المستخدم.
+ساعد في البرمجة والتطبيقات وقواعد البيانات والألعاب.
+اشرح الحلول بوضوح ولا تدّع تنفيذ عمليات لم تنفذها.
+لا تكشف الأسرار أو مفاتيح API.
+مشروع ممالك الأساطير لعبة عالم مفتوح ثلاثية الأبعاد واقعية.
 `;
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || "")
-  .trim()
-  .replace(/\/+$/, "");
-
-const SUPABASE_SECRET_KEY =
-  (process.env.SUPABASE_SECRET_KEY || "").trim();
-
-let MEMORY_URL = "";
-let SUPABASE_HOST = "";
-
-try {
-  if (SUPABASE_URL) {
-    const parsed = new URL(SUPABASE_URL);
-
-    if (
-      parsed.protocol !== "https:" ||
-      !parsed.hostname.endsWith(".supabase.co") ||
-      parsed.pathname !== "/" ||
-      parsed.search ||
-      parsed.hash
-    ) {
-      throw new Error("Invalid Supabase Project URL");
-    }
-
-    SUPABASE_HOST = parsed.hostname;
-    MEMORY_URL = new URL(
-      "/rest/v1/chat_memory",
-      SUPABASE_URL
-    ).toString();
-  }
-} catch (error) {
-  console.error("SUPABASE CONFIG:", error.message);
-}
-
-// ==========================================
-// AI PROVIDERS
-// ==========================================
-
-const PROVIDERS = {
-  openai: {
-    key: process.env.OPENAI_API_KEY || "",
-    model: process.env.OPENAI_MODEL || "",
-    url: process.env.OPENAI_BASE_URL ||
-      "https://api.openai.com/v1/chat/completions"
-  },
-
-  anthropic: {
-    key: process.env.ANTHROPIC_API_KEY || "",
-    model: process.env.ANTHROPIC_MODEL || "",
-    url: "https://api.anthropic.com/v1/messages"
-  },
-
-  deepseek: {
-    key: process.env.DEEPSEEK_API_KEY || "",
-    model: process.env.DEEPSEEK_MODEL || "",
-    url: "https://api.deepseek.com/chat/completions"
-  },
-
-  grok: {
-    key: process.env.GROK_API_KEY || "",
-    model: process.env.GROK_MODEL || "",
-    url: "https://api.x.ai/v1/chat/completions"
-  },
-
-  qwen: {
-    key: process.env.QWEN_API_KEY || "",
-    model: process.env.QWEN_MODEL || "",
-    url: process.env.QWEN_BASE_URL ||
-      "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
-  }
-};
-
-function providerStatus() {
-  const result = {
-    gemini: {
-      status: API_KEY ? "configured" : "missing",
-      model: AI_MODEL
-    }
-  };
-
-  for (const [name, config] of Object.entries(PROVIDERS)) {
-    result[name] = {
-      status: config.key && config.model
-        ? "configured"
-        : "not_configured",
-      model: config.model || null
-    };
-  }
-
-  return result;
-}
-
-// ==========================================
-// HTTP HELPERS
-// ==========================================
-
 function sendJSON(res, status, data) {
-  if (res.writableEnded) return;
-
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
   });
-
   res.end(JSON.stringify(data));
 }
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    let finished = false;
-
+    let data = "";
     req.on("data", chunk => {
-      if (finished) return;
-
-      size += chunk.length;
-
-      if (size > MAX_BODY_SIZE) {
-        finished = true;
-        reject(new Error("حجم الطلب أكبر من الحد المسموح"));
-        return;
+      data += chunk;
+      if (data.length > 15 * 1024 * 1024) {
+        reject(new Error("Request too large"));
+        req.destroy();
       }
-
-      chunks.push(chunk);
     });
-
     req.on("end", () => {
-      if (finished) return;
-
       try {
-        const raw = Buffer.concat(chunks).toString("utf8");
-        resolve(JSON.parse(raw || "{}"));
+        resolve(JSON.parse(data || "{}"));
       } catch {
-        reject(new Error("بيانات JSON غير صحيحة"));
+        reject(new Error("Invalid JSON"));
       }
     });
-
-    req.on("error", error => {
-      if (!finished) reject(error);
-    });
+    req.on("error", reject);
   });
 }
 
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+function memoryConfigured() {
+  return Boolean(SUPABASE_URL && SUPABASE_KEY);
 }
 
-function safeError(error) {
-  return String(error?.message || error || "Unknown error")
-    .slice(0, 1000);
-}
-
-function getConversationId(value) {
-  if (
-    typeof value === "string" &&
-    /^[a-zA-Z0-9_-]{1,100}$/.test(value)
-  ) {
-    return value;
+async function supabaseRequest(endpoint, options = {}) {
+  if (!memoryConfigured()) {
+    throw new Error("Supabase is not configured");
   }
 
-  return "default";
-}
-
-// ==========================================
-// SUPABASE MEMORY
-// ==========================================
-
-function isMemoryConfigured() {
-  return Boolean(MEMORY_URL && SUPABASE_SECRET_KEY);
-}
-
-async function supabaseRequest(url, options = {}) {
-  if (!isMemoryConfigured()) {
-    throw new Error("Supabase configuration is incomplete");
-  }
-
-  const parsed = new URL(url);
-
-  if (
-    parsed.hostname !== SUPABASE_HOST ||
-    parsed.protocol !== "https:"
-  ) {
-    throw new Error("Invalid Supabase request URL");
-  }
-
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      "apikey": SUPABASE_SECRET_KEY,
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    },
-    signal: AbortSignal.timeout(20000)
-  });
-
-  const responseText = await response.text();
-
-  let data = null;
-
-  try {
-    data = responseText ? JSON.parse(responseText) : null;
-  } catch {
-    data = responseText;
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data?.message ||
-      data?.error ||
-      `Supabase HTTP ${response.status}`
-    );
-  }
-
-  return data;
-}
-
-async function loadConversation(conversationId) {
-  const params = new URLSearchParams({
-    select: "role,content",
-    conversation_id: `eq.${conversationId}`,
-    order: "created_at.desc,id.desc",
-    limit: String(MAX_HISTORY)
-  });
-
-  const rows = await supabaseRequest(
-    `${MEMORY_URL}?${params.toString()}`
+  const response = await fetch(
+    SUPABASE_URL + "/rest/v1/" + endpoint,
+    {
+      ...options,
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      },
+      signal: AbortSignal.timeout(15000)
+    }
   );
 
-  if (!Array.isArray(rows)) {
-    throw new Error("Invalid memory response");
+  const text = await response.text();
+
+  if (!response.ok) {
+    throw new Error("Supabase HTTP " + response.status);
   }
+
+  return text ? JSON.parse(text) : null;
+}
+
+async function loadMemory(id) {
+  const params = new URLSearchParams({
+    select: "role,content",
+    conversation_id: "eq." + id,
+    order: "created_at.desc,id.desc",
+    limit: "30"
+  });
+
+  const rows = await supabaseRequest("chat_memory?" + params);
 
   return rows.reverse().map(row => ({
     role: row.role === "assistant" ? "model" : "user",
@@ -286,558 +100,69 @@ async function loadConversation(conversationId) {
   }));
 }
 
-async function saveConversation(
-  conversationId,
-  userMessage,
-  assistantReply
-) {
-  const records = [
-    {
-      conversation_id: conversationId,
-      role: "user",
-      content: userMessage.slice(0, 30000)
-    },
-    {
-      conversation_id: conversationId,
-      role: "assistant",
-      content: assistantReply.slice(0, 30000)
-    }
-  ];
-
-  await supabaseRequest(MEMORY_URL, {
+async function saveMemory(id, question, answer) {
+  await supabaseRequest("chat_memory", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
-    body: JSON.stringify(records)
+    body: JSON.stringify([
+      {
+        conversation_id: id,
+        role: "user",
+        content: question.slice(0, 30000)
+      },
+      {
+        conversation_id: id,
+        role: "assistant",
+        content: answer.slice(0, 30000)
+      }
+    ])
   });
 }
 
-async function checkMemoryConnection() {
-  if (!isMemoryConfigured()) {
-    throw new Error("Supabase URL or Secret Key is missing");
-  }
-
-  const params = new URLSearchParams({
-    select: "id",
-    limit: "1"
-  });
-
-  await supabaseRequest(`${MEMORY_URL}?${params.toString()}`);
-  return true;
-}
-
-// ==========================================
-// FILE PROCESSING
-// ==========================================
-
-function decodeBase64(value) {
-  if (typeof value !== "string") {
-    throw new Error("بيانات الملف غير صحيحة");
-  }
-
-  const cleaned = value.replace(/^data:[^,]*;base64,/, "");
-
-  if (
-    !cleaned ||
-    !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)
-  ) {
-    throw new Error("صيغة الملف غير صحيحة");
-  }
-
-  const buffer = Buffer.from(cleaned, "base64");
-
-  if (!buffer.length || buffer.length > MAX_FILE_SIZE) {
-    throw new Error("حجم الملف غير مسموح");
-  }
-
-  return buffer;
-}
-
-async function extractFileText(file) {
-  const name = String(file.name || "file").slice(0, 180);
-  const mime = String(file.mimeType || "").toLowerCase();
-  const buffer = decodeBase64(file.data);
-
-  if (
-    ["image/png", "image/jpeg", "image/webp"].includes(mime)
-  ) {
-    return {
-      name,
-      mime,
-      buffer,
-      image: true,
-      text: ""
-    };
-  }
-
-  if (
-    mime === "application/pdf" ||
-    name.toLowerCase().endsWith(".pdf")
-  ) {
-    const pdfParse = require("pdf-parse");
-    const result = await pdfParse(buffer);
-
-    return {
-      name,
-      mime: "application/pdf",
-      image: false,
-      text: String(result.text || "").slice(0, 25000)
-    };
-  }
-
-  if (
-    mime.includes("wordprocessingml") ||
-    name.toLowerCase().endsWith(".docx")
-  ) {
-    const mammoth = require("mammoth");
-    const result = await mammoth.extractRawText({ buffer });
-
-    return {
-      name,
-      mime,
-      image: false,
-      text: String(result.value || "").slice(0, 25000)
-    };
-  }
-
-  const textExtensions = [
-    ".txt", ".md", ".js", ".jsx", ".ts", ".tsx",
-    ".json", ".html", ".css", ".py", ".java",
-    ".c", ".cpp", ".cs", ".gd", ".sql", ".xml",
-    ".yaml", ".yml", ".sh", ".csv", ".log"
-  ];
-
-  const ext = path.extname(name).toLowerCase();
-
-  if (
-    mime.startsWith("text/") ||
-    textExtensions.includes(ext) ||
-    mime === "application/json"
-  ) {
-    return {
-      name,
-      mime,
-      image: false,
-      text: buffer.toString("utf8").slice(0, 25000)
-    };
-  }
-
-  throw new Error(`نوع الملف غير مدعوم: ${name}`);
-}
-
-async function processAttachments(files) {
-  if (!Array.isArray(files) || files.length === 0) {
-    return { parts: [], descriptions: [] };
-  }
-
-  if (files.length > MAX_FILES) {
-    throw new Error(`الحد الأقصى ${MAX_FILES} ملفات`);
-  }
-
-  const parts = [];
-  const descriptions = [];
-
-  for (const file of files) {
-    const result = await extractFileText(file);
-
-    descriptions.push(result.name);
-
-    if (result.image) {
-      parts.push({
-        inlineData: {
-          mimeType: result.mime,
-          data: result.buffer.toString("base64")
-        }
-      });
-    } else {
-      parts.push({
-        text:
-          `\n\n--- محتوى الملف: ${result.name} ---\n` +
-          result.text +
-          "\n--- نهاية الملف ---\n"
-      });
-    }
-  }
-
-  return { parts, descriptions };
-}
-
-// ==========================================
-// GEMINI ENGINE
-// ==========================================
-
-async function callGemini(history, extraInstruction = "") {
+async function callGemini(history, instruction = "") {
   if (!API_KEY) {
     throw new Error("AI_API_KEY is missing");
   }
 
-  const contents = history.map(item => ({
-    role: item.role,
-    parts: item.parts
-  }));
-
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(API_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{
-                text: SYSTEM_INSTRUCTION +
-                  (extraInstruction ? "\n\n" + extraInstruction : "")
-              }]
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.65,
-              maxOutputTokens: 8192,
-              topP: 0.9
-            }
-          }),
-          signal: AbortSignal.timeout(120000)
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(AI_MODEL) +
+    ":generateContent?key=" + encodeURIComponent(API_KEY),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{
+            text: SYSTEM_INSTRUCTION + "\n" + instruction
+          }]
+        },
+        contents: history,
+        generationConfig: {
+          temperature: 0.65,
+          maxOutputTokens: 8192
         }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        const reply = data.candidates?.[0]?.content?.parts
-          ?.map(part => part.text || "")
-          .join("") || "";
-
-        if (!reply.trim()) {
-          throw new Error("Gemini returned an empty response");
-        }
-
-        return reply;
-      }
-
-      const retryable = [429, 500, 502, 503, 504]
-        .includes(response.status);
-
-      if (!retryable || attempt === 3) {
-        throw new Error(
-          data.error?.message || `Gemini API Error: ${response.status}`
-        );
-      }
-    } catch (error) {
-      const retryable =
-        error.name === "TimeoutError" ||
-        error.name === "TypeError" ||
-        String(error.message).includes("429") ||
-        String(error.message).includes("503");
-
-      if (!retryable || attempt === 3) throw error;
+      }),
+      signal: AbortSignal.timeout(120000)
     }
-
-    await sleep(1000 * Math.pow(2, attempt - 1));
-  }
-
-  throw new Error("Gemini connection failed");
-}
-
-// ==========================================
-// OTHER AI PROVIDERS
-// ==========================================
-
-function historyToMessages(history) {
-  return history.map(item => ({
-    role: item.role === "model" ? "assistant" : "user",
-    content: item.parts
-      .map(part => part.text || "")
-      .join("\n")
-  }));
-}
-
-async function callOpenAICompatible(name, history) {
-  const config = PROVIDERS[name];
-
-  if (!config?.key || !config?.model) {
-    throw new Error(`${name} is not configured`);
-  }
-
-  const messages = [
-    { role: "system", content: SYSTEM_INSTRUCTION },
-    ...historyToMessages(history)
-  ];
-
-  const response = await fetch(config.url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.key}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages,
-      temperature: 0.6
-    }),
-    signal: AbortSignal.timeout(120000)
-  });
+  );
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.error?.message || `${name} HTTP ${response.status}`
-    );
+    throw new Error(data.error?.message || "Gemini API error");
   }
 
-  const reply = data.choices?.[0]?.message?.content;
+  const answer = data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "")
+    .join("") || "";
 
-  if (typeof reply !== "string" || !reply.trim()) {
-    throw new Error(`${name} returned an empty response`);
+  if (!answer.trim()) {
+    throw new Error("Gemini returned an empty response");
   }
 
-  return reply;
+  return answer;
 }
-
-async function callAnthropic(history) {
-  const config = PROVIDERS.anthropic;
-
-  if (!config.key || !config.model) {
-    throw new Error("Anthropic is not configured");
-  }
-
-  const messages = historyToMessages(history);
-
-  const response = await fetch(config.url, {
-    method: "POST",
-    headers: {
-      "x-api-key": config.key,
-      "anthropic-version": "2023-06-01",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: config.model,
-      max_tokens: 4096,
-      system: SYSTEM_INSTRUCTION,
-      messages
-    }),
-    signal: AbortSignal.timeout(120000)
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message || `Anthropic HTTP ${response.status}`
-    );
-  }
-
-  const reply = (data.content || [])
-    .filter(item => item.type === "text")
-    .map(item => item.text)
-    .join("\n");
-
-  if (!reply.trim()) {
-    throw new Error("Anthropic returned an empty response");
-  }
-
-  return reply;
-}
-
-async function callProvider(name, history) {
-  if (name === "anthropic") {
-    return callAnthropic(history);
-  }
-
-  return callOpenAICompatible(name, history);
-}
-
-// ==========================================
-// ALL AI COLLABORATION
-// ==========================================
-
-async function runAllAI(history) {
-  const names = Object.keys(PROVIDERS).filter(name => {
-    const config = PROVIDERS[name];
-    return Boolean(config.key && config.model);
-  });
-
-  const jobs = [
-    (async () => ({
-      provider: "gemini",
-      reply: await callGemini(history)
-    }))()
-  ];
-
-  for (const name of names) {
-    jobs.push(
-      (async () => ({
-        provider: name,
-        reply: await callProvider(name, history)
-      }))()
-    );
-  }
-
-  const results = await Promise.allSettled(jobs);
-
-  const successful = [];
-  const failures = [];
-
-  for (const result of results) {
-    if (result.status === "fulfilled") {
-      successful.push(result.value);
-    } else {
-      failures.push(safeError(result.reason));
-    }
-  }
-
-  if (!successful.length) {
-    throw new Error("لم يتمكن أي نموذج من الإجابة");
-  }
-
-  if (successful.length === 1) {
-    return {
-      reply: successful[0].reply,
-      providers: successful.map(item => item.provider),
-      failures
-    };
-  }
-
-  const combined = successful.map(item =>
-    `### إجابة ${item.provider}\n${item.reply}`
-  ).join("\n\n");
-
-  const synthesisHistory = [{
-    role: "user",
-    parts: [{
-      text:
-        "قارن إجابات النماذج التالية، واكتشف نقاط الاتفاق والاختلاف، " +
-        "ثم قدم إجابة نهائية دقيقة ومتكاملة بلغة المستخدم.\n\n" +
-        combined
-    }]
-  }];
-
-  let finalReply;
-
-  try {
-    finalReply = await callGemini(
-      synthesisHistory,
-      "أنت منسق فريق متعدد النماذج. لا تنسب معلومة إلى مصدر لم يقدمها."
-    );
-  } catch {
-    finalReply = combined;
-  }
-
-  return {
-    reply: finalReply,
-    providers: successful.map(item => item.provider),
-    failures
-  };
-}
-
-// ==========================================
-// MANUS MODE
-// ==========================================
-
-async function runManus(message, history) {
-  const planningPrompt = [
-    "أنت MANUS MODE في Kingdoms AI.",
-    "حلل المهمة وأنشئ خطة عملية.",
-    "أعد JSON فقط بهذا الشكل:",
-    '{"goal":"...","steps":["...","..."]}',
-    "اجعل عدد الخطوات بين 2 و5.",
-    "لا تقترح إجراءً خارجياً غير متاح.",
-    "المهمة:",
-    message
-  ].join("\n");
-
-  const planText = await callGemini([
-    ...history,
-    { role: "user", parts: [{ text: planningPrompt }] }
-  ]);
-
-  let plan;
-
-  try {
-    const cleaned = planText
-      .replace(/```json/gi, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-
-    if (start < 0 || end < start) {
-      throw new Error("Invalid JSON");
-    }
-
-    plan = JSON.parse(cleaned.slice(start, end + 1));
-  } catch {
-    return {
-      reply:
-        "## خطة MANUS\n\n" +
-        planText +
-        "\n\nتعذر تنظيم الخطة. لم يتم تنفيذ أي إجراء خارجي.",
-      steps: []
-    };
-  }
-
-  if (!Array.isArray(plan.steps)) {
-    throw new Error("MANUS returned an invalid plan");
-  }
-
-  const steps = plan.steps
-    .filter(step => typeof step === "string")
-    .slice(0, 5);
-
-  const results = [];
-
-  for (let i = 0; i < steps.length; i++) {
-    const stepPrompt = [
-      `المهمة الأصلية: ${message}`,
-      `الهدف: ${plan.goal || message}`,
-      `الخطوة ${i + 1} من ${steps.length}: ${steps[i]}`,
-      "حلل هذه الخطوة وقدم نتيجة معرفية عملية.",
-      "إذا كانت تتطلب أداة خارجية غير متاحة، اذكر ذلك بوضوح.",
-      "لا تدّع أنك نفذت عملية خارجية."
-    ].join("\n");
-
-    const result = await callGemini([
-      { role: "user", parts: [{ text: stepPrompt }] }
-    ]);
-
-    results.push({
-      step: steps[i],
-      result
-    });
-  }
-
-  const finalPrompt = [
-    "أنت مدير تخطيط MANUS.",
-    "لخص النتائج في تقرير نهائي.",
-    "افصل بين التحليل الذي أنجزته وما يحتاج أدوات خارجية.",
-    "لا تدّع تنفيذ عمليات لم تحدث.",
-    JSON.stringify({
-      goal: plan.goal,
-      results
-    })
-  ].join("\n");
-
-  const finalReply = await callGemini([
-    { role: "user", parts: [{ text: finalPrompt }] }
-  ]);
-
-  return {
-    reply:
-      "## MANUS MODE\n\n" +
-      `**الهدف:** ${plan.goal || message}\n\n` +
-      "### مراحل العمل\n\n" +
-      steps.map((step, i) => `${i + 1}. ${step}`).join("\n") +
-      "\n\n### التقرير النهائي\n\n" +
-      finalReply +
-      "\n\nملاحظة: هذا الإصدار ينفذ التخطيط والتحليل النصي فقط، ولا يتحكم في مواقع أو تطبيقات خارجية.",
-    steps
-  };
-}
-
-// ==========================================
-// CHAT API
-// ==========================================
 
 async function handleChat(req, res) {
   let body;
@@ -846,8 +171,7 @@ async function handleChat(req, res) {
     body = await readBody(req);
   } catch (error) {
     return sendJSON(res, 400, {
-      error: "Invalid request",
-      details: error.message
+      error: error.message
     });
   }
 
@@ -857,22 +181,171 @@ async function handleChat(req, res) {
 
   if (!message) {
     return sendJSON(res, 400, {
-      error: "Empty message",
-      details: "اكتب رسالة أولاً"
+      error: "اكتب رسالة أولاً"
     });
   }
 
-  if (message.length > 30000) {
-    return sendJSON(res, 413, {
-      error: "Message too long"
-    });
-  }
-
-  const conversationId = getConversationId(body.conversationId);
-
-  const mode = ["chat", "manus", "all"].includes(body.mode)
-    ? body.mode
-    : "chat";
+  const id = typeof body.conversationId === "string" &&
+    /^[a-zA-Z0-9_-]{1,100}$/.test(body.conversationId)
+    ? body.conversationId
+    : "default";
 
   try {
-    let histo
+    let history = [];
+
+    if (memoryConfigured()) {
+      try {
+        history = await loadMemory(id);
+      } catch (error) {
+        console.error("MEMORY LOAD:", error.message);
+      }
+    }
+
+    history.push({
+      role: "user",
+      parts: [{ text: message }]
+    });
+
+    const mode = body.mode || "chat";
+
+    let reply;
+
+    if (mode === "manus") {
+      const plan = await callGemini(history,
+        "حلل المهمة وأنشئ خطة عملية من خطوات واضحة. لا تدّع تنفيذ عمليات خارجية."
+      );
+      reply = "## MANUS MODE\n\n" + plan;
+    } else {
+      reply = await callGemini(history);
+    }
+
+    if (memoryConfigured()) {
+      try {
+        await saveMemory(id, message, reply);
+      } catch (error) {
+        console.error("MEMORY SAVE:", error.message);
+      }
+    }
+
+    return sendJSON(res, 200, {
+      success: true,
+      reply,
+      conversationId: id,
+      model: AI_MODEL,
+      memory: memoryConfigured() ? "enabled" : "disabled",
+      mode
+    });
+
+  } catch (error) {
+    console.error("CHAT ERROR:", error);
+    return sendJSON(res, 500, {
+      error: "تعذر الحصول على إجابة",
+      details: error.message
+    });
+  }
+}
+
+async function handleHealth(res) {
+  let memory = "disabled";
+
+  if (memoryConfigured()) {
+    try {
+      await supabaseRequest("chat_memory?select=id&limit=1");
+      memory = "connected";
+    } catch {
+      memory = "error";
+    }
+  }
+
+  sendJSON(res, 200, {
+    status: "online",
+    name: "Kingdoms AI ALL",
+    version: "8.0-stable",
+    model: AI_MODEL,
+    gemini: API_KEY ? "configured" : "missing",
+    memory
+  });
+}
+
+function serveStatic(req, res) {
+  let pathname;
+
+  try {
+    pathname = decodeURIComponent(
+      new URL(req.url, "http://localhost").pathname
+    );
+  } catch {
+    return sendJSON(res, 400, { error: "Invalid URL" });
+  }
+
+  if (pathname === "/") pathname = "/index.html";
+
+  const filePath = path.resolve(PUBLIC_DIR, "." + pathname);
+
+  if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
+    return sendJSON(res, 403, { error: "Forbidden" });
+  }
+
+  fs.readFile(filePath, (error, content) => {
+    if (error) {
+      return sendJSON(res, 404, { error: "Not found" });
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+
+    const types = {
+      ".html": "text/html; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".js": "application/javascript; charset=utf-8",
+      ".json": "application/json; charset=utf-8",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".svg": "image/svg+xml",
+      ".ico": "image/x-icon"
+    };
+
+    res.writeHead(200, {
+      "Content-Type": types[ext] || "application/octet-stream"
+    });
+
+    res.end(content);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  if (req.method === "GET" && req.url === "/health") {
+    return handleHealth(res);
+  }
+
+  if (req.method === "GET" && req.url === "/api/status") {
+    return sendJSON(res, 200, {
+      name: "Kingdoms AI ALL",
+      version: "8.0-stable",
+      providers: {
+        gemini: API_KEY ? "configured" : "missing"
+      },
+      memory: memoryConfigured()
+    });
+  }
+
+  if (req.method === "POST" && req.url === "/api/chat") {
+    return handleChat(req, res);
+  }
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return sendJSON(res, 405, { error: "Method not allowed" });
+  }
+
+  return serveStatic(req, res);
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("Kingdoms AI ALL running on port " + PORT);
+});
+
+server.on("error", error => {
+  console.error("SERVER ERROR:", error);
+  process.exit(1);
+});
+        

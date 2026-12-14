@@ -7,31 +7,58 @@ const path = require("path");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.AI_API_KEY;
-
 const AI_MODEL = "gemini-3.5-flash-lite";
 
+const PUBLIC_DIR = path.join(__dirname, "public");
+
+// ==========================================
+// SUPABASE CONFIGURATION
+// ==========================================
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || "")
+  .trim()
   .replace(/\/+$/, "");
 
 const SUPABASE_SECRET_KEY =
-  process.env.SUPABASE_SECRET_KEY || "";
+  (process.env.SUPABASE_SECRET_KEY || "").trim();
 
-const PUBLIC_DIR = path.join(__dirname, "public");
+let MEMORY_URL = "";
+let SUPABASE_HOST = "";
+
+try {
+  if (SUPABASE_URL) {
+    const parsed = new URL(SUPABASE_URL);
+
+    if (
+      parsed.protocol !== "https:" ||
+      !parsed.hostname.endsWith(".supabase.co") ||
+      parsed.pathname !== "/" ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw new Error("Invalid Supabase Project URL");
+    }
+
+    SUPABASE_HOST = parsed.hostname;
+
+    MEMORY_URL = new URL(
+      "/rest/v1/chat_memory",
+      SUPABASE_URL
+    ).toString();
+  }
+} catch (error) {
+  console.error("SUPABASE URL CONFIG ERROR:", error.message);
+}
 
 const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`;
 
-const MEMORY_URL =
-  SUPABASE_URL
-    ? `${SUPABASE_URL}/rest/v1/chat_memory`
-    : "";
-
 // ==========================================
-// KINGDOMS AI 7.0 ALL
+// KINGDOMS AI 7.1 ALL
 // ==========================================
 
 const SYSTEM_INSTRUCTION = `
-أنت Kingdoms AI ALL الإصدار 7.0.
+أنت Kingdoms AI ALL الإصدار 7.1.
 
 أنت مساعد ذكاء اصطناعي تقني وإبداعي متقدم.
 
@@ -123,13 +150,16 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
     let size = 0;
+    let finished = false;
 
     req.on("data", chunk => {
+      if (finished) return;
+
       size += chunk.length;
 
       if (size > 1024 * 1024) {
+        finished = true;
         reject(new Error("حجم الطلب كبير جداً"));
-        req.destroy();
         return;
       }
 
@@ -137,6 +167,8 @@ function readBody(req) {
     });
 
     req.on("end", () => {
+      if (finished) return;
+
       try {
         resolve(JSON.parse(body || "{}"));
       } catch {
@@ -144,7 +176,9 @@ function readBody(req) {
       }
     });
 
-    req.on("error", reject);
+    req.on("error", error => {
+      if (!finished) reject(error);
+    });
   });
 }
 
@@ -157,14 +191,26 @@ function sleep(ms) {
 // ==========================================
 
 function isMemoryConfigured() {
-  return Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
+  return Boolean(
+    MEMORY_URL &&
+    SUPABASE_SECRET_KEY
+  );
 }
 
 async function supabaseRequest(url, options = {}) {
   if (!isMemoryConfigured()) {
     throw new Error(
-      "إعدادات Supabase غير مكتملة في Render"
+      "Supabase configuration is incomplete"
     );
+  }
+
+  const parsed = new URL(url);
+
+  if (
+    parsed.hostname !== SUPABASE_HOST ||
+    parsed.protocol !== "https:"
+  ) {
+    throw new Error("Invalid Supabase request URL");
   }
 
   const response = await fetch(url, {
@@ -179,14 +225,16 @@ async function supabaseRequest(url, options = {}) {
     signal: AbortSignal.timeout(20000)
   });
 
-  const text = await response.text();
+  const responseText = await response.text();
 
   let data = null;
 
   try {
-    data = text ? JSON.parse(text) : null;
+    data = responseText
+      ? JSON.parse(responseText)
+      : null;
   } catch {
-    data = text;
+    data = responseText;
   }
 
   if (!response.ok) {
@@ -194,7 +242,7 @@ async function supabaseRequest(url, options = {}) {
       data?.message ||
       data?.error ||
       data?.hint ||
-      `Supabase Error: ${response.status}`;
+      `Supabase HTTP ${response.status}`;
 
     throw new Error(message);
   }
@@ -202,7 +250,7 @@ async function supabaseRequest(url, options = {}) {
   return data;
 }
 
-// تحميل آخر 30 رسالة من قاعدة البيانات
+// تحميل المحادثة
 
 async function loadConversation(conversationId) {
   const params = new URLSearchParams({
@@ -212,16 +260,13 @@ async function loadConversation(conversationId) {
     limit: "30"
   });
 
-  const rows = await supabaseRequest(
-    `${MEMORY_URL}?${params.toString()}`
-  );
+  const url = `${MEMORY_URL}?${params.toString()}`;
+
+  const rows = await supabaseRequest(url);
 
   if (!Array.isArray(rows)) {
-    throw new Error("تعذر قراءة ذاكرة المحادثة");
+    throw new Error("Supabase returned invalid memory data");
   }
-
-  // Supabase يخزن assistant
-  // وGemini يحتاج model
 
   return rows.reverse().map(row => ({
     role: row.role === "assistant" ? "model" : "user",
@@ -231,7 +276,7 @@ async function loadConversation(conversationId) {
   }));
 }
 
-// حفظ رسائل المحادثة بصورة دائمة
+// حفظ المحادثة
 
 async function saveConversation(
   conversationId,
@@ -262,11 +307,13 @@ async function saveConversation(
   });
 }
 
-// اختبار الاتصال بقاعدة البيانات
+// اختبار الاتصال
 
 async function checkMemoryConnection() {
   if (!isMemoryConfigured()) {
-    return false;
+    throw new Error(
+      "Supabase URL or Secret Key is missing"
+    );
   }
 
   const params = new URLSearchParams({
@@ -274,32 +321,27 @@ async function checkMemoryConnection() {
     limit: "1"
   });
 
-  await supabaseRequest(
-    `${MEMORY_URL}?${params.toString()}`
-  );
+  const url = `${MEMORY_URL}?${params.toString()}`;
+
+  await supabaseRequest(url);
 
   return true;
 }
 
 // ==========================================
-// GEMINI ENGINE WITH RETRIES
+// GEMINI ENGINE
 // ==========================================
 
 async function callGemini(history) {
   if (!API_KEY) {
-    throw new Error(
-      "AI_API_KEY غير موجود في إعدادات Render"
-    );
+    throw new Error("AI_API_KEY is missing");
   }
 
   const maxAttempts = 3;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    let response;
-    let data;
-
     try {
-      response = await fetch(
+      const response = await fetch(
         `${GEMINI_URL}?key=${encodeURIComponent(API_KEY)}`,
         {
           method: "POST",
@@ -328,7 +370,7 @@ async function callGemini(history) {
         }
       );
 
-      data = await response.json();
+      const data = await response.json();
 
       if (response.ok) {
         const reply =
@@ -337,9 +379,7 @@ async function callGemini(history) {
             .join("") || "";
 
         if (!reply) {
-          throw new Error(
-            "لم تصل إجابة صالحة من Gemini"
-          );
+          throw new Error("Gemini returned an empty response");
         }
 
         return reply;
@@ -357,15 +397,13 @@ async function callGemini(history) {
       }
 
     } catch (error) {
-      if (
-        attempt === maxAttempts ||
-        (
-          error.name !== "TimeoutError" &&
-          error.name !== "TypeError" &&
-          !String(error.message).includes("429") &&
-          !String(error.message).includes("503")
-        )
-      ) {
+      const retryable =
+        error.name === "TimeoutError" ||
+        error.name === "TypeError" ||
+        String(error.message).includes("429") ||
+        String(error.message).includes("503");
+
+      if (!retryable || attempt === maxAttempts) {
         throw error;
       }
     }
@@ -373,7 +411,7 @@ async function callGemini(history) {
     await sleep(1000 * Math.pow(2, attempt - 1));
   }
 
-  throw new Error("تعذر الاتصال بـ Gemini");
+  throw new Error("Gemini connection failed");
 }
 
 // ==========================================
@@ -417,12 +455,8 @@ async function handleChat(req, res) {
       : "default";
 
   try {
-    // استرجاع الذاكرة الدائمة
-
     const history =
       await loadConversation(conversationId);
-
-    // إضافة رسالة المستخدم
 
     history.push({
       role: "user",
@@ -431,15 +465,9 @@ async function handleChat(req, res) {
       ]
     });
 
-    // الاحتفاظ بآخر 30 رسالة في سياق Gemini
-
     const limitedHistory = history.slice(-30);
 
-    // تشغيل Gemini
-
     const reply = await callGemini(limitedHistory);
-
-    // حفظ الرسالتين في Supabase
 
     await saveConversation(
       conversationId,
@@ -537,10 +565,18 @@ function serveStatic(req, res, pathname) {
 
 const server = http.createServer(
   async (req, res) => {
-    const url = new URL(
-      req.url,
-      `http://${req.headers.host || "localhost"}`
-    );
+    let url;
+
+    try {
+      url = new URL(
+        req.url,
+        `http://${req.headers.host || "localhost"}`
+      );
+    } catch {
+      return sendJSON(res, 400, {
+        error: "Invalid request URL"
+      });
+    }
 
     if (
       req.method === "POST" &&
@@ -554,31 +590,30 @@ const server = http.createServer(
       url.pathname === "/health"
     ) {
       let memoryStatus = "not_configured";
+      let memoryError = null;
 
       try {
-        const connected =
-          await checkMemoryConnection();
-
-        memoryStatus = connected
-          ? "connected"
-          : "disconnected";
+        await checkMemoryConnection();
+        memoryStatus = "connected";
 
       } catch (error) {
+        memoryStatus = "error";
+        memoryError = error.message;
+
         console.error(
           "MEMORY CHECK ERROR:",
           error.message
         );
-
-        memoryStatus = "error";
       }
 
       return sendJSON(res, 200, {
         status: "online",
         name: "Kingdoms AI ALL",
-        version: "7.0",
+        version: "7.1",
         model: AI_MODEL,
         gemini: API_KEY ? "configured" : "missing",
-        memory: memoryStatus
+        memory: memoryStatus,
+        memoryError
       });
     }
 
@@ -598,16 +633,24 @@ const server = http.createServer(
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log(" KINGDOMS AI ALL 7.0");
+  console.log(" KINGDOMS AI ALL 7.1");
   console.log("================================");
+
   console.log("Port:", PORT);
   console.log("Model:", AI_MODEL);
   console.log("Gemini:", API_KEY ? "Configured" : "Missing");
+
   console.log(
     "Supabase:",
     isMemoryConfigured() ? "Configured" : "Missing"
   );
+
+  console.log(
+    "Supabase Host:",
+    SUPABASE_HOST || "Invalid or missing"
+  );
+
   console.log("Memory: Persistent");
   console.log("================================");
 });
-      
+            

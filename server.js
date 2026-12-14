@@ -5,7 +5,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -17,28 +17,27 @@ const MAX_FILES = 5;
 const MAX_HISTORY = 30;
 
 const SYSTEM_INSTRUCTION = `
-أنت Kingdoms AI ALL الإصدار 8.0.
+أنت Kingdoms AI ALL الإصدار 8.0 Alpha.
 
-أنت مساعد ذكاء اصطناعي متقدم ومتخصص في:
-- البرمجة وتطوير التطبيقات وواجهات الويب.
+أنت مساعد ذكاء اصطناعي متخصص في:
+- البرمجة وتطوير التطبيقات.
 - Node.js وJavaScript وPython وHTML وCSS.
 - قواعد البيانات وواجهات API.
 - تطوير الألعاب وGodot 4 وGDScript.
 - تحليل الصور والملفات والمستندات.
-- إدارة المشاريع والتخطيط والتنفيذ.
-- البحث والتحليل والمقارنة وحل المشكلات.
+- إدارة المشاريع والتخطيط والتحليل.
+- حل المشكلات التقنية.
 
-قواعدك:
+قواعد العمل:
 1. تحدث بلغة المستخدم.
-2. استفد من سياق المحادثة والذاكرة المتاحة.
+2. استفد من سياق المحادثة المتاح.
 3. لا تخترع نتائج أو تدّعي تنفيذ عمليات لم تنفذها.
 4. اشرح الخطوات بوضوح.
 5. عند كتابة الأكواد، اذكر اسم الملف ومكانه.
-6. عند طلب مشروع كامل، قدم ملفات متوافقة مع بعضها.
-7. لا تكشف مفاتيح API أو البيانات السرية.
-8. لا تعرض سلسلة التفكير الداخلية.
-9. قدم ملخصاً للنتائج والخطوات العملية بدلاً منها.
-10. لا تنفذ إجراءات خارجية أو حساسة دون موافقة المستخدم.
+6. لا تكشف مفاتيح API أو البيانات السرية.
+7. لا تعرض سلسلة التفكير الداخلية.
+8. قدم النتائج والخطوات العملية.
+9. لا تنفذ إجراءات خارجية أو حساسة دون موافقة المستخدم.
 
 مشروع ممالك الأساطير:
 لعبة عالم مفتوح ثلاثية الأبعاد برسومات واقعية،
@@ -83,7 +82,7 @@ try {
 }
 
 // ==========================================
-// PROVIDERS
+// AI PROVIDERS
 // ==========================================
 
 const PROVIDERS = {
@@ -157,7 +156,7 @@ function sendJSON(res, status, data) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let body = "";
+    const chunks = [];
     let size = 0;
     let finished = false;
 
@@ -169,18 +168,18 @@ function readBody(req) {
       if (size > MAX_BODY_SIZE) {
         finished = true;
         reject(new Error("حجم الطلب أكبر من الحد المسموح"));
-        req.destroy();
         return;
       }
 
-      body += chunk.toString("utf8");
+      chunks.push(chunk);
     });
 
     req.on("end", () => {
       if (finished) return;
 
       try {
-        resolve(JSON.parse(body || "{}"));
+        const raw = Buffer.concat(chunks).toString("utf8");
+        resolve(JSON.parse(raw || "{}"));
       } catch {
         reject(new Error("بيانات JSON غير صحيحة"));
       }
@@ -199,6 +198,17 @@ function sleep(ms) {
 function safeError(error) {
   return String(error?.message || error || "Unknown error")
     .slice(0, 1000);
+}
+
+function getConversationId(value) {
+  if (
+    typeof value === "string" &&
+    /^[a-zA-Z0-9_-]{1,100}$/.test(value)
+  ) {
+    return value;
+  }
+
+  return "default";
 }
 
 // ==========================================
@@ -234,6 +244,7 @@ async function supabaseRequest(url, options = {}) {
   });
 
   const responseText = await response.text();
+
   let data = null;
 
   try {
@@ -325,7 +336,10 @@ function decodeBase64(value) {
 
   const cleaned = value.replace(/^data:[^,]*;base64,/, "");
 
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+  if (
+    !cleaned ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)
+  ) {
     throw new Error("صيغة الملف غير صحيحة");
   }
 
@@ -344,7 +358,6 @@ async function extractFileText(file) {
   const buffer = decodeBase64(file.data);
 
   if (
-    mime.startsWith("image/") &&
     ["image/png", "image/jpeg", "image/webp"].includes(mime)
   ) {
     return {
@@ -494,7 +507,7 @@ async function callGemini(history, extraInstruction = "") {
           ?.map(part => part.text || "")
           .join("") || "";
 
-        if (!reply) {
+        if (!reply.trim()) {
           throw new Error("Gemini returned an empty response");
         }
 
@@ -529,7 +542,16 @@ async function callGemini(history, extraInstruction = "") {
 // OTHER AI PROVIDERS
 // ==========================================
 
-async function callOpenAICompatible(name, message, history) {
+function historyToMessages(history) {
+  return history.map(item => ({
+    role: item.role === "model" ? "assistant" : "user",
+    content: item.parts
+      .map(part => part.text || "")
+      .join("\n")
+  }));
+}
+
+async function callOpenAICompatible(name, history) {
   const config = PROVIDERS[name];
 
   if (!config?.key || !config?.model) {
@@ -538,11 +560,7 @@ async function callOpenAICompatible(name, message, history) {
 
   const messages = [
     { role: "system", content: SYSTEM_INSTRUCTION },
-    ...history.map(item => ({
-      role: item.role === "model" ? "assistant" : "user",
-      content: item.parts.map(p => p.text || "").join("\n")
-    })),
-    { role: "user", content: message }
+    ...historyToMessages(history)
   ];
 
   const response = await fetch(config.url, {
@@ -576,19 +594,14 @@ async function callOpenAICompatible(name, message, history) {
   return reply;
 }
 
-async function callAnthropic(message, history) {
+async function callAnthropic(history) {
   const config = PROVIDERS.anthropic;
 
   if (!config.key || !config.model) {
     throw new Error("Anthropic is not configured");
   }
 
-  const messages = history.map(item => ({
-    role: item.role === "model" ? "assistant" : "user",
-    content: item.parts.map(p => p.text || "").join("\n")
-  }));
-
-  messages.push({ role: "user", content: message });
+  const messages = historyToMessages(history);
 
   const response = await fetch(config.url, {
     method: "POST",
@@ -626,19 +639,19 @@ async function callAnthropic(message, history) {
   return reply;
 }
 
-async function callProvider(name, message, history) {
+async function callProvider(name, history) {
   if (name === "anthropic") {
-    return callAnthropic(message, history);
+    return callAnthropic(history);
   }
 
-  return callOpenAICompatible(name, message, history);
+  return callOpenAICompatible(name, history);
 }
 
 // ==========================================
 // ALL AI COLLABORATION
 // ==========================================
 
-async function runAllAI(message, history) {
+async function runAllAI(history) {
   const names = Object.keys(PROVIDERS).filter(name => {
     const config = PROVIDERS[name];
     return Boolean(config.key && config.model);
@@ -655,7 +668,7 @@ async function runAllAI(message, history) {
     jobs.push(
       (async () => ({
         provider: name,
-        reply: await callProvider(name, message, history)
+        reply: await callProvider(name, history)
       }))()
     );
   }
@@ -724,7 +737,7 @@ async function runAllAI(message, history) {
 async function runManus(message, history) {
   const planningPrompt = [
     "أنت MANUS MODE في Kingdoms AI.",
-    "حلل المهمة وأنشئ خطة تنفيذ عملية.",
+    "حلل المهمة وأنشئ خطة عملية.",
     "أعد JSON فقط بهذا الشكل:",
     '{"goal":"...","steps":["...","..."]}',
     "اجعل عدد الخطوات بين 2 و5.",
@@ -734,6 +747,7 @@ async function runManus(message, history) {
   ].join("\n");
 
   const planText = await callGemini([
+    ...history,
     { role: "user", parts: [{ text: planningPrompt }] }
   ]);
 
@@ -748,13 +762,17 @@ async function runManus(message, history) {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
 
+    if (start < 0 || end < start) {
+      throw new Error("Invalid JSON");
+    }
+
     plan = JSON.parse(cleaned.slice(start, end + 1));
   } catch {
     return {
       reply:
         "## خطة MANUS\n\n" +
         planText +
-        "\n\nتعذر تحويل الخطة إلى خطوات منظمة. لم يتم تنفيذ أي إجراء خارجي.",
+        "\n\nتعذر تنظيم الخطة. لم يتم تنفيذ أي إجراء خارجي.",
       steps: []
     };
   }
@@ -763,7 +781,10 @@ async function runManus(message, history) {
     throw new Error("MANUS returned an invalid plan");
   }
 
-  const steps = plan.steps.slice(0, 5);
+  const steps = plan.steps
+    .filter(step => typeof step === "string")
+    .slice(0, 5);
+
   const results = [];
 
   for (let i = 0; i < steps.length; i++) {
@@ -771,9 +792,9 @@ async function runManus(message, history) {
       `المهمة الأصلية: ${message}`,
       `الهدف: ${plan.goal || message}`,
       `الخطوة ${i + 1} من ${steps.length}: ${steps[i]}`,
-      "نفذ هذه الخطوة معرفياً باستخدام قدراتك الحالية.",
+      "حلل هذه الخطوة وقدم نتيجة معرفية عملية.",
       "إذا كانت تتطلب أداة خارجية غير متاحة، اذكر ذلك بوضوح.",
-      "قدم نتيجة عملية مختصرة."
+      "لا تدّع أنك نفذت عملية خارجية."
     ].join("\n");
 
     const result = await callGemini([
@@ -787,9 +808,9 @@ async function runManus(message, history) {
   }
 
   const finalPrompt = [
-    "أنت مدير تنفيذ MANUS.",
-    "لخص النتائج التالية في تقرير نهائي.",
-    "افصل بين ما تم إنجازه فعلياً وما يحتاج أدوات خارجية.",
+    "أنت مدير تخطيط MANUS.",
+    "لخص النتائج في تقرير نهائي.",
+    "افصل بين التحليل الذي أنجزته وما يحتاج أدوات خارجية.",
     "لا تدّع تنفيذ عمليات لم تحدث.",
     JSON.stringify({
       goal: plan.goal,
@@ -805,12 +826,11 @@ async function runManus(message, history) {
     reply:
       "## MANUS MODE\n\n" +
       `**الهدف:** ${plan.goal || message}\n\n` +
-      "### مراحل التنفيذ\n\n" +
-      steps.map((step, i) =>
-        `${i + 1}. ${step}`
-      ).join("\n") +
+      "### مراحل العمل\n\n" +
+      steps.map((step, i) => `${i + 1}. ${step}`).join("\n") +
       "\n\n### التقرير النهائي\n\n" +
-      finalReply,
+      finalReply +
+      "\n\nملاحظة: هذا الإصدار ينفذ التخطيط والتحليل النصي فقط، ولا يتحكم في مواقع أو تطبيقات خارجية.",
     steps
   };
 }
@@ -848,15 +868,11 @@ async function handleChat(req, res) {
     });
   }
 
-  const conversationId =
-    typeof body.conversationId === "string" &&
-    /^[a-zA-Z0-9_-]{1,100}$/.test(body.conversationId)
-      ? body.conversationId
-      : "default";
+  const conversationId = getConversationId(body.conversationId);
 
   const mode = ["chat", "manus", "all"].includes(body.mode)
     ? body.mode
     : "chat";
 
   try {
-    const history = await loa
+    let histo

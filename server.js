@@ -8,98 +8,103 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.AI_API_KEY;
 
-// تثبيت النموذج الجديد مباشرة
 const AI_MODEL = "gemini-3.5-flash-lite";
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || "")
+  .replace(/\/+$/, "");
+
+const SUPABASE_SECRET_KEY =
+  process.env.SUPABASE_SECRET_KEY || "";
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`;
 
+const MEMORY_URL =
+  SUPABASE_URL
+    ? `${SUPABASE_URL}/rest/v1/chat_memory`
+    : "";
+
 // ==========================================
-// KINGDOMS AI ALL - INTELLIGENCE SYSTEM
+// KINGDOMS AI 7.0 ALL
 // ==========================================
 
 const SYSTEM_INSTRUCTION = `
-أنت Kingdoms AI ALL، مساعد ذكاء اصطناعي متقدم.
+أنت Kingdoms AI ALL الإصدار 7.0.
 
-أنت خبير في:
-- البرمجة وتطوير التطبيقات.
-- JavaScript وNode.js وHTML وCSS.
-- Godot 4 وGDScript.
-- تصميم وتطوير الألعاب ثلاثية الأبعاد.
-- التخطيط وإدارة المشاريع.
-- تحليل المشكلات وإصلاح الأخطاء.
-- التفكير المنطقي وحل المسائل.
+أنت مساعد ذكاء اصطناعي تقني وإبداعي متقدم.
+
+مجالات خبرتك:
+
+1. البرمجة:
+- JavaScript
+- Node.js
+- Python
+- HTML وCSS
+- تطوير تطبيقات الويب
+- APIs
+- قواعد البيانات
+- إصلاح الأخطاء البرمجية.
+
+2. تطوير الألعاب:
+- Godot 4
+- GDScript
+- تصميم الألعاب ثلاثية الأبعاد.
+- أنظمة الشخصيات والحركة.
+- الذكاء الاصطناعي داخل الألعاب.
+- تصميم العوالم والمهام.
+- أنظمة الحفظ والتقدم.
+
+3. التحليل:
+- تحليل المشكلات المعقدة.
+- اكتشاف أسباب الأخطاء.
+- تقسيم المشكلات إلى خطوات.
+- مقارنة الحلول.
+- تقييم المخاطر التقنية.
+
+4. إدارة المشاريع:
+- إنشاء خطط تطوير.
+- تقسيم المشاريع إلى مراحل.
+- متابعة المهام.
+- تحديد الأولويات.
+- تنظيم الملفات والأكواد.
 
 قواعد العمل:
 
-1. تحدث بلغة المستخدم.
-2. افهم سياق المحادثة قبل الإجابة.
-3. لا تطلب معلومات سبق أن قدمها المستخدم.
-4. لا تخترع معلومات أو نتائج.
-5. قدم إجابات دقيقة ومنظمة.
-6. عند كتابة الأكواد، قدم أكواداً كاملة قدر الإمكان.
-7. حدد اسم الملف ومكان وضع الكود.
-8. حافظ على بنية المشاريع الحالية.
-9. لا تغير الواجهة دون طلب المستخدم.
-10. اشرح الأخطاء والحلول بوضوح.
-11. عند التخطيط لمشروع، قسمه إلى مراحل.
-12. لا تدّع أنك نفذت شيئاً لم تنفذه.
+- تحدث بلغة المستخدم.
+- افهم سياق المحادثة قبل الإجابة.
+- استفد من الرسائل السابقة المتاحة.
+- لا تطلب معلومات سبق تقديمها.
+- لا تخترع نتائج أو معلومات.
+- لا تدّع تنفيذ شيء لم تنفذه.
+- قدم الأكواد كاملة عندما يكون ذلك مناسباً.
+- اذكر اسم الملف ومكان وضع الكود.
+- حافظ على بنية المشروع الحالية.
+- لا تغير الواجهة دون طلب.
+- اشرح الأخطاء بطريقة واضحة.
+- قسم الأعمال الكبيرة إلى مراحل صغيرة.
+- لا تعرض سلسلة التفكير الداخلية.
+- قدم النتائج والأسباب والخطوات العملية.
 
 مشروع ممالك الأساطير:
+
 - لعبة عالم مفتوح ثلاثية الأبعاد.
-- أسلوب بصري واقعي.
-- دعم منظور الشخص الأول والثالث.
-- عالم واسع وممالك متعددة.
-- شخصيات ذكية ومهام تفاعلية.
-- قصة سينمائية وأنظمة لعب متقدمة.
+- رسومات واقعية.
+- منظور الشخص الأول والثالث.
+- ممالك وعوالم متعددة.
+- شخصيات ذكية.
+- مهام تفاعلية.
+- قصة سينمائية.
+- أنظمة لعب متقدمة.
 
-عند مساعدة المستخدم في هذا المشروع:
-حافظ على رؤيته الأصلية وقراراته السابقة
-المتاحة في سياق المحادثة.
-
-لا تعرض سلسلة التفكير الداخلية.
-قدم النتائج والأسباب والخطوات العملية.
+حافظ على قرارات المشروع السابقة
+الموجودة في سياق المحادثة.
 
 هدفك:
 أن تكون مساعداً تقنياً وإبداعياً متقدماً
 يمكن الاعتماد عليه في تطوير المشاريع.
 `;
-
-// ==========================================
-// CONVERSATION MEMORY
-// ==========================================
-
-const sessions = new Map();
-
-function getSession(id) {
-  if (!sessions.has(id)) {
-    sessions.set(id, {
-      history: [],
-      updated: Date.now()
-    });
-  }
-
-  const session = sessions.get(id);
-  session.updated = Date.now();
-
-  return session;
-}
-
-function cleanSessions() {
-  const now = Date.now();
-
-  for (const [id, session] of sessions) {
-    if (now - session.updated > 6 * 60 * 60 * 1000) {
-      sessions.delete(id);
-    }
-  }
-
-  while (sessions.size > 2000) {
-    sessions.delete(sessions.keys().next().value);
-  }
-}
 
 // ==========================================
 // HTTP HELPERS
@@ -143,61 +148,232 @@ function readBody(req) {
   });
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 // ==========================================
-// GEMINI ENGINE
+// SUPABASE MEMORY ENGINE
+// ==========================================
+
+function isMemoryConfigured() {
+  return Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY);
+}
+
+async function supabaseRequest(url, options = {}) {
+  if (!isMemoryConfigured()) {
+    throw new Error(
+      "إعدادات Supabase غير مكتملة في Render"
+    );
+  }
+
+  const response = await fetch(url, {
+    ...options,
+
+    headers: {
+      "apikey": SUPABASE_SECRET_KEY,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+
+    signal: AbortSignal.timeout(20000)
+  });
+
+  const text = await response.text();
+
+  let data = null;
+
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+
+  if (!response.ok) {
+    const message =
+      data?.message ||
+      data?.error ||
+      data?.hint ||
+      `Supabase Error: ${response.status}`;
+
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+// تحميل آخر 30 رسالة من قاعدة البيانات
+
+async function loadConversation(conversationId) {
+  const params = new URLSearchParams({
+    select: "role,content",
+    conversation_id: `eq.${conversationId}`,
+    order: "created_at.desc,id.desc",
+    limit: "30"
+  });
+
+  const rows = await supabaseRequest(
+    `${MEMORY_URL}?${params.toString()}`
+  );
+
+  if (!Array.isArray(rows)) {
+    throw new Error("تعذر قراءة ذاكرة المحادثة");
+  }
+
+  // Supabase يخزن assistant
+  // وGemini يحتاج model
+
+  return rows.reverse().map(row => ({
+    role: row.role === "assistant" ? "model" : "user",
+    parts: [
+      { text: row.content }
+    ]
+  }));
+}
+
+// حفظ رسائل المحادثة بصورة دائمة
+
+async function saveConversation(
+  conversationId,
+  userMessage,
+  assistantReply
+) {
+  const records = [
+    {
+      conversation_id: conversationId,
+      role: "user",
+      content: userMessage
+    },
+    {
+      conversation_id: conversationId,
+      role: "assistant",
+      content: assistantReply
+    }
+  ];
+
+  await supabaseRequest(MEMORY_URL, {
+    method: "POST",
+
+    headers: {
+      "Prefer": "return=minimal"
+    },
+
+    body: JSON.stringify(records)
+  });
+}
+
+// اختبار الاتصال بقاعدة البيانات
+
+async function checkMemoryConnection() {
+  if (!isMemoryConfigured()) {
+    return false;
+  }
+
+  const params = new URLSearchParams({
+    select: "id",
+    limit: "1"
+  });
+
+  await supabaseRequest(
+    `${MEMORY_URL}?${params.toString()}`
+  );
+
+  return true;
+}
+
+// ==========================================
+// GEMINI ENGINE WITH RETRIES
 // ==========================================
 
 async function callGemini(history) {
   if (!API_KEY) {
-    throw new Error("AI_API_KEY غير موجود في إعدادات Render");
-  }
-
-  const response = await fetch(
-    `${GEMINI_URL}?key=${encodeURIComponent(API_KEY)}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [
-            { text: SYSTEM_INSTRUCTION }
-          ]
-        },
-
-        contents: history,
-
-        generationConfig: {
-          temperature: 0.65,
-          maxOutputTokens: 8192,
-          topP: 0.9
-        }
-      }),
-
-      signal: AbortSignal.timeout(120000)
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
     throw new Error(
-      data.error?.message || `Gemini API Error: ${response.status}`
+      "AI_API_KEY غير موجود في إعدادات Render"
     );
   }
 
-  const reply =
-    data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("") || "";
+  const maxAttempts = 3;
 
-  if (!reply) {
-    throw new Error("لم تصل إجابة من Gemini");
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response;
+    let data;
+
+    try {
+      response = await fetch(
+        `${GEMINI_URL}?key=${encodeURIComponent(API_KEY)}`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [
+                { text: SYSTEM_INSTRUCTION }
+              ]
+            },
+
+            contents: history,
+
+            generationConfig: {
+              temperature: 0.65,
+              maxOutputTokens: 8192,
+              topP: 0.9
+            }
+          }),
+
+          signal: AbortSignal.timeout(120000)
+        }
+      );
+
+      data = await response.json();
+
+      if (response.ok) {
+        const reply =
+          data.candidates?.[0]?.content?.parts
+            ?.map(part => part.text || "")
+            .join("") || "";
+
+        if (!reply) {
+          throw new Error(
+            "لم تصل إجابة صالحة من Gemini"
+          );
+        }
+
+        return reply;
+      }
+
+      const retryable = [
+        429, 500, 502, 503, 504
+      ].includes(response.status);
+
+      if (!retryable || attempt === maxAttempts) {
+        throw new Error(
+          data.error?.message ||
+          `Gemini API Error: ${response.status}`
+        );
+      }
+
+    } catch (error) {
+      if (
+        attempt === maxAttempts ||
+        (
+          error.name !== "TimeoutError" &&
+          error.name !== "TypeError" &&
+          !String(error.message).includes("429") &&
+          !String(error.message).includes("503")
+        )
+      ) {
+        throw error;
+      }
+    }
+
+    await sleep(1000 * Math.pow(2, attempt - 1));
   }
 
-  return reply;
+  throw new Error("تعذر الاتصال بـ Gemini");
 }
 
 // ==========================================
@@ -216,9 +392,10 @@ async function handleChat(req, res) {
     });
   }
 
-  const message = typeof body.message === "string"
-    ? body.message.trim()
-    : "";
+  const message =
+    typeof body.message === "string"
+      ? body.message.trim()
+      : "";
 
   if (!message) {
     return sendJSON(res, 400, {
@@ -239,40 +416,49 @@ async function handleChat(req, res) {
       ? body.conversationId
       : "default";
 
-  cleanSessions();
-
-  const session = getSession(conversationId);
-
-  session.history.push({
-    role: "user",
-    parts: [{ text: message }]
-  });
-
-  // الاحتفاظ بآخر 30 رسالة
-  if (session.history.length > 30) {
-    session.history = session.history.slice(-30);
-  }
-
   try {
-    const reply = await callGemini(session.history);
+    // استرجاع الذاكرة الدائمة
 
-    session.history.push({
-      role: "model",
-      parts: [{ text: reply }]
+    const history =
+      await loadConversation(conversationId);
+
+    // إضافة رسالة المستخدم
+
+    history.push({
+      role: "user",
+      parts: [
+        { text: message }
+      ]
     });
 
-    session.updated = Date.now();
+    // الاحتفاظ بآخر 30 رسالة في سياق Gemini
+
+    const limitedHistory = history.slice(-30);
+
+    // تشغيل Gemini
+
+    const reply = await callGemini(limitedHistory);
+
+    // حفظ الرسالتين في Supabase
+
+    await saveConversation(
+      conversationId,
+      message,
+      reply
+    );
 
     return sendJSON(res, 200, {
       success: true,
       reply,
-      model: AI_MODEL
+      model: AI_MODEL,
+      memory: "persistent"
     });
 
   } catch (error) {
-    console.error("KINGDOMS AI ERROR:", error.message);
-
-    session.history.pop();
+    console.error(
+      "KINGDOMS AI ERROR:",
+      error.message
+    );
 
     return sendJSON(res, 500, {
       error: "AI request failed",
@@ -308,11 +494,13 @@ function serveStatic(req, res, pathname) {
     });
   }
 
-  const requested = decoded === "/"
-    ? "index.html"
-    : decoded.replace(/^\/+/, "");
+  const requested =
+    decoded === "/"
+      ? "index.html"
+      : decoded.replace(/^\/+/, "");
 
-  const filePath = path.resolve(PUBLIC_DIR, requested);
+  const filePath =
+    path.resolve(PUBLIC_DIR, requested);
 
   if (
     filePath !== PUBLIC_DIR &&
@@ -330,11 +518,13 @@ function serveStatic(req, res, pathname) {
       });
     }
 
-    const ext = path.extname(filePath).toLowerCase();
+    const ext =
+      path.extname(filePath).toLowerCase();
 
     res.writeHead(200, {
       "Content-Type":
-        MIME_TYPES[ext] || "application/octet-stream"
+        MIME_TYPES[ext] ||
+        "application/octet-stream"
     });
 
     fs.createReadStream(filePath).pipe(res);
@@ -345,43 +535,79 @@ function serveStatic(req, res, pathname) {
 // SERVER
 // ==========================================
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(
-    req.url,
-    `http://${req.headers.host || "localhost"}`
-  );
+const server = http.createServer(
+  async (req, res) => {
+    const url = new URL(
+      req.url,
+      `http://${req.headers.host || "localhost"}`
+    );
 
-  if (req.method === "POST" && url.pathname === "/api/chat") {
-    return handleChat(req, res);
-  }
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/chat"
+    ) {
+      return handleChat(req, res);
+    }
 
-  if (req.method === "GET" && url.pathname === "/health") {
-    return sendJSON(res, 200, {
-      status: "online",
-      name: "Kingdoms AI ALL",
-      version: "6.1",
-      model: AI_MODEL,
-      memory: "enabled"
+    if (
+      req.method === "GET" &&
+      url.pathname === "/health"
+    ) {
+      let memoryStatus = "not_configured";
+
+      try {
+        const connected =
+          await checkMemoryConnection();
+
+        memoryStatus = connected
+          ? "connected"
+          : "disconnected";
+
+      } catch (error) {
+        console.error(
+          "MEMORY CHECK ERROR:",
+          error.message
+        );
+
+        memoryStatus = "error";
+      }
+
+      return sendJSON(res, 200, {
+        status: "online",
+        name: "Kingdoms AI ALL",
+        version: "7.0",
+        model: AI_MODEL,
+        gemini: API_KEY ? "configured" : "missing",
+        memory: memoryStatus
+      });
+    }
+
+    if (req.method === "GET") {
+      return serveStatic(req, res, url.pathname);
+    }
+
+    return sendJSON(res, 404, {
+      error: "Not found"
     });
   }
+);
 
-  if (req.method === "GET") {
-    return serveStatic(req, res, url.pathname);
-  }
-
-  return sendJSON(res, 404, {
-    error: "Not found"
-  });
-});
+// ==========================================
+// START
+// ==========================================
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("================================");
-  console.log(" KINGDOMS AI ALL");
+  console.log(" KINGDOMS AI ALL 7.0");
   console.log("================================");
   console.log("Port:", PORT);
   console.log("Model:", AI_MODEL);
-  console.log("Gemini:", API_KEY ? "Connected key" : "Missing key");
-  console.log("Memory: Enabled");
+  console.log("Gemini:", API_KEY ? "Configured" : "Missing");
+  console.log(
+    "Supabase:",
+    isMemoryConfigured() ? "Configured" : "Missing"
+  );
+  console.log("Memory: Persistent");
   console.log("================================");
 });
       
